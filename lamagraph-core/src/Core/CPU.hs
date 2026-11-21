@@ -11,7 +11,7 @@ import Clash.Prelude
 import Control.Lens hiding (Index)
 import Control.Monad.State.Strict
 import Core.Map
-import Core.Memory
+import Core.Memory.Memory
 import Core.MemoryManager.ChangesAccumulator (getAllChangesByDelta)
 import Core.MemoryManager.MemoryManager
 import Core.MemoryManager.NodeChanges

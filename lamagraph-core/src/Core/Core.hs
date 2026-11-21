@@ -9,7 +9,8 @@ import Clash.Prelude
 import Core.CPU
 import Core.Concrete.Initial (initialIdApplyToIdMM, initialIdApplyToIdNode)
 import Core.Concrete.ReduceRulesLambda
-import Core.Memory
+import Core.Memory.Bram
+import Core.Memory.Memory
 import Core.MemoryManager.MemoryManager
 import Core.Node
 import INet.Net
@@ -39,7 +40,9 @@ logicBoard initialNet initialRootNodeAddress initialMemoryManager = (_nextRootNo
  where
   o =
     mealyCore @portsNumber @nodesNumber @edgesNumber @agentType
-      initialMemoryManager initialRootNodeAddress (CPUIn <$> memory)
+      initialMemoryManager
+      initialRootNodeAddress
+      (CPUIn <$> memory)
   done = _done <$> o
 
   memory = blockRamMemory initialNet request

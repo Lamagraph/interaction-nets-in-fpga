@@ -1,31 +1,13 @@
-module Core.Memory (
-  MemReq (..),
-  MemResp (..),
-  ToMem (..),
-  FromMem (..),
+module Core.Memory.Bram (
   blockRamMemory,
   DumpState (..),
   dumpStep,
   dumpMemory,
-) where
+)
+where
 
 import Clash.Prelude
-
-data MemReq addr cell = MemRead addr | MemWrite addr cell
-  deriving stock (Generic, Eq, Show)
-  deriving anyclass (NFDataX, ShowX)
-
-data MemResp cell = ReadData cell | WriteAck
-  deriving stock (Generic, Eq, Show)
-  deriving anyclass (NFDataX, ShowX)
-
-newtype ToMem addr cell = ToMem {req :: Maybe (MemReq addr cell)}
-  deriving stock (Generic, Eq, Show)
-  deriving anyclass (NFDataX, ShowX)
-
-data FromMem cell = FromMem {ready :: Bool, resp :: Maybe (MemResp cell)}
-  deriving stock (Generic, Eq, Show)
-  deriving anyclass (NFDataX, ShowX)
+import Core.Memory.Memory
 
 blockRamMemory ::
   (HiddenClockResetEnable dom, KnownNat n, 1 <= n, NFDataX cell) =>
