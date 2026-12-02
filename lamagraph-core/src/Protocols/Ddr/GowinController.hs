@@ -206,7 +206,42 @@ ddrPrimitive ::
   , BiSignalOut 'Floating mem 4
   )
 ddrPrimitive !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ =
-  errorX "Gowin DDR controller synthesis-only primitive has no simulation model"
+  ( noModel -- SEL[0]: clk_out
+  , noModel -- SEL[1]: pll_stop
+  , noModel -- SEL[2]: ddr_rst
+  , noModel -- SEL[3]: init_calib_complete
+  , noModel -- SEL[4]: s_axi_awready
+  , noModel -- SEL[5]: s_axi_wready
+  , noModel -- SEL[6]: s_axi_bvalid
+  , noModel -- SEL[7]: s_axi_bresp
+  , noModel -- SEL[8]: s_axi_bid
+  , noModel -- SEL[9]: s_axi_arready
+  , noModel -- SEL[10]: s_axi_rvalid
+  , noModel -- SEL[11]: s_axi_rdata
+  , noModel -- SEL[12]: s_axi_rresp
+  , noModel -- SEL[13]: s_axi_rid
+  , noModel -- SEL[14]: s_axi_rlast
+  , noModel -- SEL[15]: sr_ack
+  , noModel -- SEL[16]: ref_ack
+  , noModel -- SEL[17]: O_ddr_addr
+  , noModel -- SEL[18]: O_ddr_ba
+  , noModel -- SEL[19]: O_ddr_cs_n
+  , noModel -- SEL[20]: O_ddr_ras_n
+  , noModel -- SEL[21]: O_ddr_cas_n
+  , noModel -- SEL[22]: O_ddr_we_n
+  , noModel -- SEL[23]: O_ddr_clk
+  , noModel -- SEL[24]: O_ddr_clk_n
+  , noModel -- SEL[25]: O_ddr_cke
+  , noModel -- SEL[26]: O_ddr_odt
+  , noModel -- SEL[27]: O_ddr_reset_n
+  , noModel -- SEL[28]: O_ddr_dqm
+  , noModel
+  , noModel
+  , noModel
+  )
+ where
+  noModel :: a
+  noModel = errorX "Gowin DDR controller synthesis-only primitive has no simulation model"
 {-# OPAQUE ddrPrimitive #-}
 {-# ANN ddrPrimitive hasBlackBox #-}
 {-# ANN

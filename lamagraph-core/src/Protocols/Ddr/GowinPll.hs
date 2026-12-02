@@ -27,7 +27,13 @@ pllPrimitive ::
   ( Clock mem -- SEL[0]: clkout3
   , Signal ref Bool -- SEL[1]: lock
   )
-pllPrimitive !_ !_ !_ = errorX "Gowin PLL synthesis-only primitive has no simulation model"
+pllPrimitive !_ !_ !_ =
+  ( noModel -- SEL[0]: clkout3
+  , noModel -- SEL[1]: lock
+  )
+ where
+  noModel :: a
+  noModel = errorX "Gowin PLL synthesis-only primitive has no simulation model"
 {-# OPAQUE pllPrimitive #-}
 {-# ANN pllPrimitive hasBlackBox #-}
 {-# ANN

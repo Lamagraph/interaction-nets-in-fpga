@@ -1,80 +1,201 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# =============================================================================
+# Clash -> IP cores -> Gowin project -> place & route -> flash.
+#
+#   -m, --mode MODE    all (default), create, pnr, or update
+#   --ddr3             generate the DDR3 controller and PLL; defines USE_DDR
+#   --pcie             generate SerDes and the PCIe SGDMA
+#   --uart             generate the UART master
+#   -g, --get_uart_out capture UART output afterwards; implies --uart
+#
+# Modes:
+#   update  regenerate the Clash HDL only
+#   create  generate the HDL and IPs and create the project (no PnR)
+#   pnr     run PnR and flash an existing project
+#   all     create, then PnR and flash
+#
+# Usage:
+#   GOWIN_IDE=/path/to/Gowin_EDA/IDE ./gprj-processor.sh [-h] [-m MODE] [-g]
+#       [--ddr3] [--pcie] [--uart] <clash-module> <board> <project>
+# =============================================================================
+set -euo pipefail
 
+usage() { sed -n '2,/^# =====/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
-usage() {
-    echo "Usage: $0 [-h] [-m mode] [-get_uart_out] <clash-module> <device-name> <proj-name>"
-    echo "  -h    show this help"
-    echo "  -m    choose one of the build mode:
-                      1) all    -- crate project and run PnR
-                      2) pnr    -- only run PnR
-                      3) create -- only create project
-                  default is 'all'"
-    exit 1
-}
-
+# Parse arguments.
 mode="all"
+ddr3="false"
+pcie="false"
+uart="false"
 getOut="false"
 
-OPTIONS=$(getopt -o hm:g -l help,mode:,get_uart_out -n "$0" -- "$@")
-if ! OPTIONS=$(getopt -o hm:g -l help,mode:,get_uart_out -n "$0" -- "$@"); then
+if ! OPTIONS=$(getopt -o hm:g -l help,mode:,ddr3,pcie,uart,get_uart_out -n "$0" -- "$@"); then
     usage
+    exit 2
 fi
 
 eval set -- "$OPTIONS"
 
 while true; do
     case "$1" in
-        -h|--help)
-            usage
-            ;;
-        -m|--mode)
-            case "$2" in
-                all|pnr|create)
-                    mode="$2"
-                    shift 2
-                    ;;
-                *)
-                    echo "Wrong mode option: $2"
-                    usage
-                    ;;
-            esac
-            ;;
-        -g|--get_uart_out)
-            getOut="true"
-            shift
-            ;;
-        --)
-            shift
-            break
+    -m | --mode)
+        case "$2" in
+        all | create | pnr | update)
+            mode="$2"
+            shift 2
             ;;
         *)
-            echo "Unknown option: $1"
-            usage
+            echo "error: wrong mode '$2' (all, create, pnr or update)" >&2
+            exit 2
             ;;
+        esac
+        ;;
+    --ddr3)
+        ddr3="true"
+        shift
+        ;;
+    --pcie)
+        pcie="true"
+        shift
+        ;;
+    --uart)
+        uart="true"
+        shift
+        ;;
+    -g | --get_uart_out)
+        uart="true"
+        getOut="true"
+        shift
+        ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    --)
+        shift
+        break
+        ;;
+    *)
+        echo "error: unknown option '$1'"
+        usage
+        exit 2
+        ;;
     esac
 done
-
+if [ $# -ne 3 ]; then
+    usage >&2
+    exit 2
+fi
 
 clashModule="$1"
-device="$2"
+board="$2"
 gprjName="$3"
 
-stack run -- clash "$clashModule" --systemverilog -fclash-clear -fclash-hdldir hdl/systemverilog
+# Fail before any expensive work if the board cannot host the requested IPs.
+case "$board" in
+primer25 | mega138) ;;
+*)
+    echo "error: unknown board '$board' (primer25 or mega138)" >&2
+    exit 2
+    ;;
+esac
+if [ "$board" = "primer25" ] && { [ "$ddr3" = "true" ] || [ "$pcie" = "true" ]; }; then
+    echo "error: primer25 supports neither --ddr3 nor --pcie" >&2
+    exit 2
+fi
 
+# Build the Clash HDL.
+if [ "$ddr3" = "true" ]; then
+    stack_flags=(--flag lamagraph-core:ddr)
+else
+    stack_flags=(--flag lamagraph-core:-ddr)
+fi
+
+run_clash() {
+    mkdir -p "$gprjName/src"
+    stack build "${stack_flags[@]}" lamagraph-core:exe:clash
+    stack exec -- clash "$clashModule" --systemverilog \
+        -fclash-clear -fclash-hdldir "$gprjName/src"
+}
+
+if [ "$mode" = "update" ]; then
+    run_clash
+    exit 0
+fi
+
+# Resolve the Gowin IDE.
+ide="${GOWIN_IDE:-}"
+if [ -z "$ide" ] || [ ! -x "$ide/bin/gw_sh" ]; then
+    echo "error: set GOWIN_IDE to the IDE directory that contains bin/gw_sh" >&2
+    exit 1
+fi
+export GOWIN_IDE="$ide"
+
+gowin_env() {
+    export DYLD_FRAMEWORK_PATH="$ide/lib${DYLD_FRAMEWORK_PATH:+:$DYLD_FRAMEWORK_PATH}"
+    export DYLD_LIBRARY_PATH="$ide/lib:$ide/plugins/ide${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+    export LD_LIBRARY_PATH="$ide/lib:$ide/plugins/ide${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+}
+
+# Helpers.
+mkdir -p "$gprjName"
+log="$gprjName/build.log"
+
+run_gw_sh() {
+    gowin_env
+    local attempt=1 max_attempts=3 status
+    while :; do
+        set +e
+        "$ide/bin/gw_sh" "$@" 2>&1 | tee "$log"
+        status=${PIPESTATUS[0]}
+        set -e
+        if [ "$attempt" -lt "$max_attempts" ] &&
+            grep -qi 'license verification failed' "$log"; then
+            echo "license check failed (attempt $attempt/$max_attempts), retrying..." >&2
+            attempt=$((attempt + 1))
+            sleep 1
+            continue
+        fi
+        if grep -qi 'license verification failed' "$log"; then
+            echo "error: license check failed after $max_attempts attempts" >&2
+            return 1
+        fi
+        return "$status"
+    done
+}
+
+gen_ips() {
+    if [ "$pcie" = "true" ]; then
+        hdl/gen-serdes.sh --out "$gprjName/src"
+        hdl/gen-ip.sh hdl/Pcie/Gowin_pcie_sgdma --out "$gprjName/src"
+    fi
+    if [ "$uart" = "true" ]; then
+        hdl/gen-ip.sh hdl/Uart/Gowin_uart_master --out "$gprjName/src"
+    fi
+}
+
+tcl_args=(-name "$gprjName" -board "$board" -module "$clashModule")
+[ "$ddr3" = "false" ] || tcl_args+=(-ddr3)
+[ "$pcie" = "false" ] || tcl_args+=(-pcie)
+[ "$uart" = "false" ] || tcl_args+=(-uart)
 
 case $mode in
-    all)
-        gw_sh hdl/make-project.tcl -name "$gprjName" -board "$device"
-        gw_sh hdl/run-pnr.tcl "$gprjName"
-        openFPGALoader  "$gprjName"/impl/pnr/"$gprjName".fs
-        ;;
-    create)
-        gw_sh hdl/make-project.tcl -name "$gprjName" -board "$device"
-        ;;
-    pnr)
-        gw_sh hdl/run-pnr.tcl "$gprjName"
-        openFPGALoader  "$gprjName"/impl/pnr/"$gprjName".fs
-        ;;
+create)
+    run_clash
+    gen_ips
+    run_gw_sh hdl/make-project.tcl "${tcl_args[@]}"
+    ;;
+pnr)
+    run_gw_sh hdl/run-pnr.tcl "$gprjName"
+    openFPGALoader "$gprjName"/impl/pnr/"$gprjName".fs
+    ;;
+all)
+    run_clash
+    gen_ips
+    run_gw_sh hdl/make-project.tcl "${tcl_args[@]}"
+    run_gw_sh hdl/run-pnr.tcl "$gprjName"
+    openFPGALoader "$gprjName"/impl/pnr/"$gprjName".fs
+    ;;
 esac
 
 if [ "$getOut" = "true" ]; then

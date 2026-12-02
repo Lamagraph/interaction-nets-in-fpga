@@ -1,0 +1,2 @@
+IO_LOC "res_tx" P15;
+IO_PORT "res_tx" PULL_MODE=NONE DRIVE=8 BANK_VCCIO=3.3;
