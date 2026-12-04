@@ -15,6 +15,9 @@ representation.
 - `src/NetSpec/Config.hs` — the net syntax: `Term` (variables + agent
   applications with arity-sized `Vec` children), `Config` (interface +
   equations), `SomeAgent`, pretty-printing.
+- `src/NetSpec/Validate.hs` — structural validation: the wire discipline
+  (each name at most twice, free ports declared in the interface),
+  collecting all errors.
 - `tests/` — test suite (tasty).
 - `lamagraph-net-spec.cabal` — package descriptor.
 - `hie.yaml` — IDE cradle.

@@ -87,6 +87,7 @@ library
     NetSpec.Agents
     NetSpec.Agents.TH
     NetSpec.Config
+    NetSpec.Validate
   default-language: Haskell2010
 
 test-suite test-library
@@ -98,6 +99,7 @@ test-suite test-library
   main-is: unittests.hs
   other-modules:
     Tests.NetSpec.Config
+    Tests.NetSpec.Validate
   build-depends:
     lamagraph-net-spec,
     tasty >= 1.2 && < 1.6,

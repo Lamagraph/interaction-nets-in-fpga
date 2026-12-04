@@ -151,6 +151,9 @@ Hardware-agnostic interaction-net IR. Sits below ``lamagraph-core`` and
      - The net syntax: ``Term`` (variables + agent applications with
        arity-sized ``Vec`` children), ``Config`` (interface + equations),
        ``SomeAgent``, pretty-printing.
+   * - ``src/NetSpec/Validate.hs``
+     - Structural validation: the wire discipline (each name at most twice,
+       free ports declared in the interface), collecting all errors.
    * - ``tests/``
      - Test suite: ``unittests.hs`` (test-library, tasty).
    * - ``lamagraph-net-spec.cabal``
