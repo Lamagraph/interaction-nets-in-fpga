@@ -23,7 +23,8 @@ The module is generic over the agent set. An agent is a singleton /type tag/
 (the argument of `fresh`), not a constructor carrying ports, so its secondary
 arity is a type-level number and `fresh` can return a secondary-port vector of
 the right length. The set's labels, kind tags, arity family and singleton GADT
-are generated once by "INet.Edsl.Agents"; this module only needs the
+are generated once by "NetSpec.Agents.TH" (re-exported via
+"INet.Edsl.Agents"); this module only needs the
 `AgentLabel` class, re-exported from "NetSpec.Agents".
 
 The builder state is a set of fixed-size `Vec`s whose sizes are the `INet`
