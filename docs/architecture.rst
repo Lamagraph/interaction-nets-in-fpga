@@ -23,6 +23,10 @@ Top level
    * - ``lamagraph-compiler/``
      - Haskell compiler for the LML language (parser, typechecker, encoders,
        evaluator).
+   * - ``lamagraph-net-spec/``
+     - Hardware-agnostic interaction-net IR and the agent-set skeleton
+       (``NetSpec.Agents``, ``NetSpec.Agents.TH``); depended on by
+       ``lamagraph-core`` and, later, ``lamagraph-compiler``.
    * - ``docs/``
      - Project documentation (this tree). ``index.rst`` is the entrypoint.
     * - ``tasks/``
@@ -38,7 +42,7 @@ Top level
      - CI. ``ci.yaml`` orchestrates ``pre-commit.yaml``, ``fourmolu.yaml``,
        ``hlint.yaml``, ``build-and-test.yaml``, ``coverage.yaml``.
    * - ``stack.yaml``
-     - Stack project file (resolver + the two packages).
+     - Stack project file (resolver + the three packages).
 
 lamagraph-core
 ==============
