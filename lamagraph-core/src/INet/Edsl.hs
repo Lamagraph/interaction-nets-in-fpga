@@ -1,6 +1,5 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleContexts #-}
-{-# LANGUAGE FunctionalDependencies #-}
 {-# LANGUAGE GADTs #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TypeApplications #-}
@@ -25,7 +24,7 @@ The module is generic over the agent set. An agent is a singleton /type tag/
 arity is a type-level number and `fresh` can return a secondary-port vector of
 the right length. The set's labels, kind tags, arity family and singleton GADT
 are generated once by "INet.Edsl.Agents"; this module only needs the
-`AgentLabel` class.
+`AgentLabel` class, re-exported from "NetSpec.Agents".
 
 The builder state is a set of fixed-size `Vec`s whose sizes are the `INet`
 instance parameters (one ceiling per agent set, not per rule): an edge vector,
@@ -90,33 +89,7 @@ import qualified Clash.Sized.Vector as Vec
 import Control.Monad.State (State, execState, get, gets, modify, put, runState, state)
 import Core.Node
 import INet.Net
-
--- ====================
--- Agent labels
--- ====================
-
-{- | Class mapping an agent singleton to its runtime label and exposing its
-type-level secondary arity.
-
-Indexing by the singleton type (rather than by the promoted tag) keeps this
-module free of any concrete agent set: the generator in "INet.Edsl.Agents"
-emits one instance per agent, bridging @AgentArityOf@ to the kind-indexed
-arity family of that set (e.g. @AgentArityOf (Agent 'ApplyKind) = AgentArity
-'ApplyKind@). The functional dependency @agentSingleton -> agentType@ fixes one
-runtime label type per set. Keeping the arity in the type is what lets `fresh`
-size the returned port vector from the declaration instead of trusting a
-term-level number.
--}
-class
-  (KnownNat (AgentArityOf agentSingleton)) =>
-  AgentLabel (agentSingleton :: Type) agentType
-    | agentSingleton -> agentType
-  where
-  -- | Type-level secondary-port arity of the agent singleton
-  type AgentArityOf agentSingleton :: Nat
-
-  -- | Convert singleton to runtime label
-  agentLabel :: agentSingleton -> agentType
+import NetSpec.Agents (AgentLabel (..))
 
 -- ====================
 -- Port references
