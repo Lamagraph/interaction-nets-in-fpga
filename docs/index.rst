@@ -28,7 +28,7 @@ Navigation
 - ``README.md`` — project landing page (interaction-net formalism, required
   tools, editor setup).
 - Per-package READMEs — one-line summary and build/test instructions for
-  ``lamagraph-core`` and ``lamagraph-compiler``.
+  ``lamagraph-core``, ``lamagraph-compiler``, and ``lamagraph-net-spec``.
 - Haddock — public API of each package (built by the docs-build CI job).
 
 The agent skills under ``.opencode/skills/`` resolve project-specific facts via

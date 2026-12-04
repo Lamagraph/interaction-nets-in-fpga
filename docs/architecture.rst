@@ -29,12 +29,12 @@ Top level
        ``lamagraph-core`` and, later, ``lamagraph-compiler``.
    * - ``docs/``
      - Project documentation (this tree). ``index.rst`` is the entrypoint.
-    * - ``tasks/``
-      - Gitignored local working cache of the plans. The single source of truth
-        is the ``<!-- global-plan -->`` comment on the hub issue and the
-        ``<!-- detailed-plan -->`` comment on the task issue; the files here
-        (``global_plan.md``, ``detailed_plan.md``) are convenience copies,
-        never committed.
+   * - ``tasks/``
+     - Gitignored local working cache of the plans. The single source of truth
+       is the ``<!-- global-plan -->`` comment on the hub issue and the
+       ``<!-- detailed-plan -->`` comment on the task issue; the files here
+       (``global_plan.md``, ``detailed_plan.md``) are convenience copies,
+       never committed.
    * - ``.opencode/skills/``
      - Agent skills — thin pointers to the facts in ``docs/`` and the skills
        that own them.
@@ -65,7 +65,8 @@ Clash-based hardware description of the interaction-net processor.
        ``NodeChanges.hs``.
    * - ``src/INet/``
      - Interaction-net data structures and the rule EDSL. ``Net.hs``,
-       ``Edsl.hs``, ``Edsl/Agents.hs``, ``Edsl/Dispatch.hs``, ``Define.hs``.
+       ``Edsl.hs``, ``Edsl/Agents.hs`` (re-export of ``NetSpec.Agents.TH``),
+       ``Edsl/Dispatch.hs``, ``Define.hs``.
    * - ``tests/``
      - Test suites: ``unittests.hs`` (test-library, HUnit/Hedgehog),
        ``doctests.hs`` (doctest-parallel), ``NodeGenerate.hs`` (helper).
@@ -128,6 +129,29 @@ Haskell compiler for the LML language. Source lives under
    * - ``CHANGELOG.md``
      - User-facing release notes (Keep a Changelog + PVP).
 
+lamagraph-net-spec
+==================
+
+Hardware-agnostic interaction-net IR. Sits below ``lamagraph-core`` and
+``lamagraph-compiler`` in the dependency graph.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Path
+     - Contents
+   * - ``src/NetSpec/Agents.hs``
+     - ``AgentLabel`` class: the contract every agent-set singleton satisfies
+       (runtime label + type-level secondary arity).
+   * - ``src/NetSpec/Agents/TH.hs``
+     - ``declareAgents``: the Template Haskell generator for the agent-set
+       skeleton (label enum, kind enum, arity family, singleton GADT,
+       ``AgentLabel`` instances).
+   * - ``lamagraph-net-spec.cabal``
+     - Package descriptor (library only; no executables or test suites yet).
+   * - ``hie.yaml``
+     - IDE cradle mapping source paths to cabal components.
+
 Documentation
 =============
 
@@ -139,10 +163,11 @@ Documentation
    * - Project docs (RST)
      - ``docs/``; ``index.rst`` is the toctree entrypoint.
    * - Haddock (public API)
-     - Built by ``stack haddock lamagraph-core lamagraph-compiler`` (docs-build
-       CI job).
+     - Built by ``stack haddock lamagraph-core lamagraph-compiler
+       lamagraph-net-spec`` (docs-build CI job).
    * - Per-package READMEs
-     - ``lamagraph-core/README.md``, ``lamagraph-compiler/README.md``.
+     - ``lamagraph-core/README.md``, ``lamagraph-compiler/README.md``,
+       ``lamagraph-net-spec/README.md``.
    * - Release notes
      - ``lamagraph-compiler/CHANGELOG.md``.
    * - Plans (global / detailed)

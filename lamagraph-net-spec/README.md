@@ -1,0 +1,31 @@
+# lamagraph-net-spec
+
+Hardware-agnostic interaction-net IR and the agent-set skeleton. Sits below
+`lamagraph-core` and `lamagraph-compiler` in the dependency graph: both
+backends consume the same agent declarations and, from here on, the same net
+representation.
+
+## Layout
+
+- `src/NetSpec/Agents.hs` — the `AgentLabel` class: the contract every
+  agent-set singleton satisfies (runtime label + type-level secondary arity).
+- `src/NetSpec/Agents/TH.hs` — `declareAgents`: the Template Haskell
+  generator for the agent-set skeleton (label enum, kind enum, arity family,
+  singleton GADT, `AgentLabel` instances).
+- `lamagraph-net-spec.cabal` — package descriptor (library only).
+- `hie.yaml` — IDE cradle.
+
+What this package does **not** contain: allocation wrappers, node/edge
+counts, or `INet` machinery (those stay in `lamagraph-core`), and no
+hardware description.
+
+## Build & test
+
+Built as part of the Stack project at the repository root:
+
+```shell
+stack build lamagraph-net-spec
+```
+
+The full gate (format, lint, pedantic build, tests) is the `quality-gates`
+skill, run by `.github/workflows/ci.yaml`.
