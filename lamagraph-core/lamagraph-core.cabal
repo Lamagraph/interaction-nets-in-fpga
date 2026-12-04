@@ -1,6 +1,6 @@
 cabal-version: 1.18
 
--- This file has been generated from package.yaml by hpack version 0.37.0.
+-- This file has been generated from package.yaml by hpack version 0.39.6.
 --
 -- see: https://github.com/sol/hpack
 
@@ -25,6 +25,15 @@ extra-doc-files:
 library
   exposed-modules:
       Core.Loader
+      Core.Memory.Memory
+      Core.Memory.Bram
+      Core.Memory.Cache
+      Core.Memory.Ddr
+      Core.Memory.Init
+      Protocols.Axi.Helper
+      Protocols.Ddr.Helper
+      Protocols.Ddr.GowinController
+      Protocols.Ddr.GowinPll
       Core.Node
       Core.Reducer
       Core.MemoryManager.MemoryManager
@@ -36,13 +45,13 @@ library
       INet.Net
       Core.Concrete.TypesTH
       Core.CPU
+      Core.Board
       Core.Core
+      Core.Core2L
       GraphRewriting.Translator
       GraphRewriting.SKI
       Protocols.Uart.GowinMaster
       Protocols.Uart.Helper
-  other-modules:
-      Paths_lamagraph_core
   hs-source-dirs:
       src
   default-extensions:
@@ -82,7 +91,7 @@ library
   build-depends:
       Cabal
     , base
-    , clash-prelude >=1.8.1 && <1.10
+    , clash-prelude >=1.10.4 && <1.11
     , containers
     , filepath
     , ghc-typelits-extra
@@ -141,8 +150,8 @@ executable clash
   build-depends:
       Cabal
     , base
-    , clash-ghc
-    , clash-prelude >=1.8.1 && <1.10
+    , clash-ghc >=1.10.4 && <1.11
+    , clash-prelude >=1.10.4 && <1.11
     , containers
     , filepath
     , ghc-typelits-extra
@@ -202,8 +211,8 @@ executable clashi
   build-depends:
       Cabal
     , base
-    , clash-ghc
-    , clash-prelude >=1.8.1 && <1.10
+    , clash-ghc >=1.10.4 && <1.11
+    , clash-prelude >=1.10.4 && <1.11
     , containers
     , filepath
     , ghc-typelits-extra
@@ -263,8 +272,8 @@ executable parseFile
   build-depends:
       Cabal
     , base
-    , clash-ghc
-    , clash-prelude >=1.8.1 && <1.10
+    , clash-ghc >=1.10.4 && <1.11
+    , clash-prelude >=1.10.4 && <1.11
     , containers
     , filepath
     , ghc-typelits-extra
@@ -285,8 +294,11 @@ test-suite doctests
   type: exitcode-stdio-1.0
   main-is: doctests.hs
   other-modules:
+      Tests.Core.Unit.Cache
       Tests.Core.Unit.CPU
+      Tests.Core.Unit.Ddr
       Tests.Core.Unit.Loader
+      Tests.Core.Unit.Memory
       Tests.Core.Unit.MemoryManager.MemoryManager
       Tests.Core.Unit.Reducer
       Tests.GraphRewriting.SKI
@@ -332,8 +344,8 @@ test-suite doctests
       Cabal
     , QuickCheck
     , base
-    , clash-prelude >=1.8.1 && <1.10
-    , clash-prelude-hedgehog
+    , clash-prelude >=1.10.4 && <1.11
+    , clash-prelude-hedgehog >=1.10.4 && <1.11
     , containers
     , doctest-parallel >=0.2 && <0.4
     , filepath
@@ -362,8 +374,11 @@ test-suite test-library
   main-is: unittests.hs
   other-modules:
       Tests.GraphRewriting.SKIExpectedNets
+      Tests.Core.Unit.Cache
       Tests.Core.Unit.CPU
+      Tests.Core.Unit.Ddr
       Tests.Core.Unit.Loader
+      Tests.Core.Unit.Memory
       Tests.Core.Unit.MemoryManager.MemoryManager
       Tests.Core.Unit.Reducer
       Tests.GraphRewriting.SKI
@@ -439,8 +454,8 @@ test-suite test-library
       Cabal
     , QuickCheck
     , base
-    , clash-prelude >=1.8.1 && <1.10
-    , clash-prelude-hedgehog
+    , clash-prelude >=1.10.4 && <1.11
+    , clash-prelude-hedgehog >=1.10.4 && <1.11
     , containers
     , filepath
     , ghc-typelits-extra

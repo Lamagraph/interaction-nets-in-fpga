@@ -16,6 +16,7 @@ Contents
    :caption: Documentation
 
    architecture
+   memory
    lml-ski
    contributing
 
@@ -24,6 +25,7 @@ Navigation
 
 - :doc:`architecture` — the project structure map (where each kind of thing
   lives). Read this before exploring the code.
+- :doc:`memory` — implemented behaviour and contracts of the memory interface.
 - :doc:`lml-ski` — design of the LML→SKI translator and the differential
   (LML vs SKI) test pipeline.
 - :doc:`contributing` — the contribution guidelines (integration branch, commit

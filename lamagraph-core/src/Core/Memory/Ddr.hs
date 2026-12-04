@@ -4,68 +4,20 @@ module Core.Memory.Ddr (
   ddrMemoryStep,
   ddrMemory,
   initializedDdrMemory,
+  DdrLinePhase (..),
+  ddrLineMemoryStep,
+  ddrLineMemory,
+  initializedDdrLineMemory,
 )
 where
 
 import Clash.Prelude
+import Core.Memory.Init (initializeMemory)
 import Core.Memory.Memory
 import Protocols.Axi.Helper
 import Protocols.Ddr.Helper (DdrAxiIn, DdrAxiOut)
 
-{- | Prefetch gives the synchronous ROM one edge at the new address before
-its output can be used in a write request.
--}
-data LoadState n
-  = Prefetch (Index n)
-  | WriteRequest (Index n)
-  | WriteResponse (Index n)
-  | Initialized
-  deriving stock (Generic)
-  deriving anyclass (NFDataX)
-
-initializeMemory ::
-  (HiddenClockResetEnable dom, KnownNat n, 1 <= n, NFDataX cell) =>
-  Vec n cell ->
-  Signal dom (ToMem (Index n) cell) ->
-  Signal dom (FromMem cell) ->
-  (Signal dom (ToMem (Index n) cell), Signal dom (FromMem cell))
-initializeMemory initial client memory =
-  unbundle (maskReset <$> resetting <*> output)
- where
-  resetting = unsafeToActiveHigh hasReset
-  state = register (Prefetch 0) (advance <$> state <*> memory)
-  initialCell = rom initial (bitCoerce . readAddress <$> state)
-  output = route <$> state <*> initialCell <*> client <*> memory
-
-  advance current downstream = case current of
-    Prefetch address -> WriteRequest address
-    WriteRequest address
-      | ready downstream -> WriteResponse address
-      | otherwise -> current
-    WriteResponse address -> case resp downstream of
-      Just WriteAck
-        | address == maxBound -> Initialized
-        | otherwise -> Prefetch (address + 1)
-      _ -> current
-    Initialized -> Initialized
-
-  readAddress = \case
-    Prefetch address -> address
-    WriteRequest address -> address
-    WriteResponse address -> address
-    Initialized -> 0
-
-  route current cell request response = case current of
-    WriteRequest address -> (ToMem (Just (MemWrite address cell)), busy)
-    Initialized -> (request, response)
-    _ -> quiet
-
-  busy = FromMem False Nothing
-  quiet = (ToMem Nothing, busy)
-  maskReset True _ = quiet
-  maskReset False result = result
-
--- | AW and W are independent; remember each handshake separately.
+-- | AW and W are independent. Remember each handshake separately.
 data DdrPhase addr cell
   = Idle
   | WriteReq addr cell Bool Bool
@@ -168,11 +120,164 @@ initializedDdrMemory ::
   Signal dom DdrAxiIn ->
   (Signal dom (FromMem cell), Signal dom DdrAxiOut, Signal dom Bool)
 initializedDdrMemory initial client calibrated axi =
+  initializedMemoryWith initial (\request -> ddrMemory request calibrated axi) client
+
+initializedMemoryWith ::
+  (HiddenClockResetEnable dom, KnownNat entries, 1 <= entries, NFDataX cell) =>
+  Vec entries cell ->
+  ( Signal dom (ToMem (Index entries) cell) ->
+    (Signal dom (FromMem cell), Signal dom DdrAxiOut, Signal dom Bool)
+  ) ->
+  Signal dom (ToMem (Index entries) cell) ->
+  (Signal dom (FromMem cell), Signal dom DdrAxiOut, Signal dom Bool)
+initializedMemoryWith initial backend client =
   (mux memoryFailed (pure (FromMem False Nothing)) response, axiOut, memoryFailed)
  where
   (request, response) = initializeMemory initial client memory
-  -- An error completes an in-flight response, never an idle request cycle.
-  -- Register the stop condition to avoid feedback through the Mealy output.
   stopped = register False memoryFailed
   (memory, axiOut, memoryFailed) =
-    ddrMemory (mux stopped (pure (ToMem Nothing)) request) calibrated axi
+    backend (mux stopped (pure (ToMem Nothing)) request)
+
+{- | Only one line is in flight. The write index advances exclusively on W
+handshakes. AW completion is tracked independently of the entire W burst.
+-}
+data DdrLinePhase addr n cell
+  = LineIdle
+  | LineWriteReq addr (Vec n cell) Bool (Index n) Bool
+  | LineWriteResp
+  | LineReadReq addr
+  | LineReadResp (Index n) (Vec n cell)
+  | LineFailed
+  deriving stock (Generic, Eq, Show)
+  deriving anyclass (NFDataX)
+
+{- | Blocking cache-line backend. Addresses are line indices, mapped to byte
+addresses @pack address * n * 32@. Cell zero is transferred first, one
+zero-extended cell per 256-bit beat; unused high read bits are discarded.
+-}
+ddrLineMemoryStep ::
+  forall addr n cell.
+  ( KnownNat n
+  , 1 <= n
+  , n <= 128
+  , n ~ (2 ^ CLog 2 n)
+  , BitPack addr
+  , BitPack cell
+  , NFDataX addr
+  , NFDataX cell
+  , BitSize addr + CLog 2 n <= 25
+  , BitSize cell <= 256
+  ) =>
+  DdrLinePhase addr n cell ->
+  (ToMem addr (Vec n cell), Bool, DdrAxiIn) ->
+  (DdrLinePhase addr n cell, (FromMem (Vec n cell), DdrAxiOut, Bool))
+ddrLineMemoryStep current (ToMem pending, calibratedNow, bus) = case current of
+  LineIdle ->
+    let next = case pending of
+          Just (MemRead address) | calibratedNow -> LineReadReq address
+          Just (MemWrite address cells) | calibratedNow -> LineWriteReq address cells False 0 False
+          _ -> LineIdle
+     in out next (FromMem calibratedNow Nothing) transfer
+  LineWriteReq address cells awDone beat wDone ->
+    let awDone' = awDone || awready bus
+        accepted = not wDone && wready bus
+        wDone' = wDone || (accepted && beat == maxBound)
+        beat' = if accepted && beat /= maxBound then beat + 1 else beat
+        next =
+          if awDone' && wDone'
+            then LineWriteResp
+            else LineWriteReq address cells awDone' beat' wDone'
+     in out
+          next
+          busy
+          transfer
+            { awvalid = not awDone
+            , awaddr = byteAddress address
+            , wvalid = not wDone
+            , wdata = resize (pack (cells !! beat))
+            , wlast = beat == maxBound
+            }
+  LineWriteResp
+    | bvalid bus ->
+        if bresp bus /= 0 || bid bus /= 0
+          then failure transfer{bready = True}
+          else out LineIdle (FromMem False (Just WriteAck)) transfer{bready = True}
+    | otherwise -> out LineWriteResp busy transfer{bready = True}
+  LineReadReq address ->
+    out
+      (if arready bus then LineReadResp 0 (repeat (unpack 0)) else current)
+      busy
+      transfer{arvalid = True, araddr = byteAddress address}
+  LineReadResp beat cells
+    | rvalid bus ->
+        let lastBeat = beat == maxBound
+            cells' = replace beat (unpack (resize (rdata bus))) cells
+         in if rresp bus /= 0 || rid bus /= 0 || rlast bus /= lastBeat
+              then failure transfer{rready = True}
+              else
+                if lastBeat
+                  then out LineIdle (FromMem False (Just (ReadData cells'))) transfer{rready = True}
+                  else out (LineReadResp (beat + 1) cells') busy transfer{rready = True}
+    | otherwise -> out current busy transfer{rready = True}
+  LineFailed -> failure idleMaster
+ where
+  busy = FromMem False Nothing
+  transfer =
+    wordTransfer
+      { awlen = fromInteger (natToNum @n - 1)
+      , arlen = fromInteger (natToNum @n - 1)
+      , wlast = False
+      }
+  byteAddress address =
+    (resize (pack address) :: BitVector 30) * fromInteger (natToNum @n * 32)
+  out next memory axiOut = (next, (memory, axiOut, False))
+  failure responseBus = (LineFailed, (busy, responseBus, True))
+
+ddrLineMemory ::
+  forall dom n addr cell.
+  ( HiddenClockResetEnable dom
+  , KnownNat n
+  , 1 <= n
+  , n <= 128
+  , n ~ (2 ^ CLog 2 n)
+  , BitPack addr
+  , BitPack cell
+  , NFDataX addr
+  , NFDataX cell
+  , BitSize addr + CLog 2 n <= 25
+  , BitSize cell <= 256
+  ) =>
+  SNat n ->
+  Signal dom (ToMem addr (Vec n cell)) ->
+  Signal dom Bool ->
+  Signal dom DdrAxiIn ->
+  (Signal dom (FromMem (Vec n cell)), Signal dom DdrAxiOut, Signal dom Bool)
+ddrLineMemory _ request calibrated axi = unbundle (maskReset <$> resetting <*> output)
+ where
+  resetting = unsafeToActiveHigh hasReset
+  output = mealy ddrLineMemoryStep LineIdle (bundle (request, calibrated, axi))
+  maskReset True _ = (busy, idleMaster, False)
+  maskReset False result = result
+  busy = FromMem False Nothing
+
+initializedDdrLineMemory ::
+  ( HiddenClockResetEnable dom
+  , KnownNat lines
+  , 1 <= lines
+  , KnownNat n
+  , 1 <= n
+  , n <= 128
+  , n ~ (2 ^ CLog 2 n)
+  , BitSize (Index lines) + CLog 2 n <= 25
+  , BitPack cell
+  , NFDataX cell
+  , BitSize cell <= 256
+  ) =>
+  SNat n ->
+  Vec lines (Vec n cell) ->
+  Signal dom (ToMem (Index lines) (Vec n cell)) ->
+  Signal dom Bool ->
+  Signal dom DdrAxiIn ->
+  (Signal dom (FromMem (Vec n cell)), Signal dom DdrAxiOut, Signal dom Bool)
+initializedDdrLineMemory size initial client calibrated axi =
+  initializedMemoryWith initial (\request -> ddrLineMemory size request calibrated axi) client

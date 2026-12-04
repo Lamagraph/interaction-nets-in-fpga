@@ -3,10 +3,14 @@
 # Clash -> IP cores -> Gowin project -> place & route -> flash.
 #
 #   -m, --mode MODE    all (default), create, pnr, or update
-#   --ddr3             generate the DDR3 controller and PLL; defines USE_DDR
+#   --ddr3             generate the DDR3 controller and PLL; selects Core.Core2L
 #   --pcie             generate SerDes and the PCIe SGDMA
 #   --uart             generate the UART master
 #   -g, --get_uart_out capture UART output afterwards; implies --uart
+#
+# Modules:
+#   Core.Core          uncached BRAM top; no --ddr3
+#   Core.Core2L       cached DDR top; requires --ddr3
 #
 # Modes:
 #   update  regenerate the Clash HDL only
@@ -105,16 +109,21 @@ if [ "$board" = "primer25" ] && { [ "$ddr3" = "true" ] || [ "$pcie" = "true" ]; 
 fi
 
 # Build the Clash HDL.
-if [ "$ddr3" = "true" ]; then
-    stack_flags=(--flag lamagraph-core:ddr)
-else
-    stack_flags=(--flag lamagraph-core:-ddr)
-fi
+case "$ddr3:$clashModule" in
+true:Core.Core2L | false:Core.Core) ;;
+true:*)
+    echo "error: --ddr3 requires the Core.Core2L module" >&2
+    exit 2
+    ;;
+false:Core.Core2L)
+    echo "error: Core.Core2L requires --ddr3" >&2
+    exit 2
+    ;;
+esac
 
 run_clash() {
     mkdir -p "$gprjName/src"
-    stack build "${stack_flags[@]}" lamagraph-core:exe:clash
-    stack exec -- clash "$clashModule" --systemverilog \
+    stack run -- clash "$clashModule" --systemverilog \
         -fclash-clear -fclash-hdldir "$gprjName/src"
 }
 

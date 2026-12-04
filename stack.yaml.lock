@@ -89,6 +89,69 @@ packages:
       size: 1038
   original:
     hackage: AC-Vector-2.4.0@sha256:e9b03da163208a948f47d294cfd9f496108d060a73c8a9d1f0ec9c9429d7f67d,1237
+- completed:
+    hackage: clash-ghc-1.10.4@sha256:c15d708fd0df3f6ceee695ab925e6ae0e56e0a6bd07ab245f14ba9c2499c2a71,9748
+    pantry-tree:
+      sha256: 40152f1d6cafe6818d362367ae85133b83b793f5787364b87f45f33b7b6f4d22
+      size: 4986
+  original:
+    hackage: clash-ghc-1.10.4
+- completed:
+    hackage: clash-lib-1.10.4@sha256:8b1a9c03d946fc175ad20d17dc915829f350f9261bb8c114c225cefb6cd27dfd,16386
+    pantry-tree:
+      sha256: c2b28836d22ef909521d39ccf2d55c96dea1275b7d37b1ee68340c7a6bb050fc
+      size: 24614
+  original:
+    hackage: clash-lib-1.10.4
+- completed:
+    hackage: clash-prelude-1.10.4@sha256:9152b643806f951fdd6c716d4cadb59dc616e7f1025efba9c1f9aea0c99456e9,18816
+    pantry-tree:
+      sha256: dd82c9cbfa88dc8353ea1b20088fda0e3bd02f9a790081b0b60c37f3bfccfc0a
+      size: 15192
+  original:
+    hackage: clash-prelude-1.10.4
+- completed:
+    hackage: clash-prelude-hedgehog-1.10.4@sha256:846d0a182e2941fe5741d18753a261c8cddc09de57b4b6c7c467259d47eb5e25,1662
+    pantry-tree:
+      sha256: 9187cded996a79dd82a2f1eb0b7d41f59ca3f9f246f245d512fe0dcc8bb83c15
+      size: 865
+  original:
+    hackage: clash-prelude-hedgehog-1.10.4
+- completed:
+    hackage: checked-literals-0.1.2@sha256:82910d3c373d91726d9ca564cb2e02b17b0a1b4486cd19f0e915af97d0c046ce,3019
+    pantry-tree:
+      sha256: 0133217571b673294105e43422499fb604bfd25a0ff2f5183b385c48fbc6cf4f
+      size: 2213
+  original:
+    hackage: checked-literals-0.1.2@sha256:82910d3c373d91726d9ca564cb2e02b17b0a1b4486cd19f0e915af97d0c046ce,3019
+- completed:
+    hackage: ghc-tcplugin-api-0.18.2.1@sha256:ab8808e5509f519d1e9ba81cea068072fa9160a653added86c76cf07cf08f9c2,5424
+    pantry-tree:
+      sha256: eb63a2a288961a674ac9bca66958e91722499ef0b7a848157e6dea1ffe61b571
+      size: 575
+  original:
+    hackage: ghc-tcplugin-api-0.18.2.1@sha256:ab8808e5509f519d1e9ba81cea068072fa9160a653added86c76cf07cf08f9c2,5424
+- completed:
+    hackage: ghc-typelits-extra-0.5.2@sha256:0d04483a660be3987213418316d2bd9c1a3dcb4227df0a0f80c32e98b87f76fe,5640
+    pantry-tree:
+      sha256: 35c39550d8a12732e8608c28eb63a73cec0322e6dda66c5670955606a8c7ba20
+      size: 762
+  original:
+    hackage: ghc-typelits-extra-0.5.2
+- completed:
+    hackage: ghc-typelits-knownnat-0.8.3@sha256:84114e2d8a4389c37921ed1b3dd030c6acd8af0eb47d5cb516e3a374ade0f9b4,5993
+    pantry-tree:
+      sha256: b67be656abe93092d211dbef15d04ad586f4e3eee8cbd73b13ed4c7421859504
+      size: 678
+  original:
+    hackage: ghc-typelits-knownnat-0.8.3
+- completed:
+    hackage: ghc-typelits-natnormalise-0.9.5@sha256:692d7a936ecee9e3a994f0a60d136be1f03137d38aca90f03b8efcb40bed90ca,3973
+    pantry-tree:
+      sha256: 41e54639bddfdf1d4e225ec22cf6bf29a8faa9172a1bbc5a9fdb40cb4b817466
+      size: 757
+  original:
+    hackage: ghc-typelits-natnormalise-0.9.5
 snapshots:
 - completed:
     sha256: d133abe75e408a407cce3f032c96ac1bbadf474a93b5156ebf4135b53382d56b

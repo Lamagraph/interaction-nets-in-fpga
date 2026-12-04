@@ -53,6 +53,15 @@ extra-deps:
       - layout
       - gl
   - AC-Vector-2.4.0@sha256:e9b03da163208a948f47d294cfd9f496108d060a73c8a9d1f0ec9c9429d7f67d,1237
+  - clash-ghc-1.10.4
+  - clash-lib-1.10.4
+  - clash-prelude-1.10.4
+  - clash-prelude-hedgehog-1.10.4
+  - checked-literals-0.1.2@sha256:82910d3c373d91726d9ca564cb2e02b17b0a1b4486cd19f0e915af97d0c046ce,3019
+  - ghc-tcplugin-api-0.18.2.1@sha256:ab8808e5509f519d1e9ba81cea068072fa9160a653added86c76cf07cf08f9c2,5424
+  - ghc-typelits-extra-0.5.2
+  - ghc-typelits-knownnat-0.8.3
+  - ghc-typelits-natnormalise-0.9.5
 # Override default flag values for local packages and extra-deps
 # flags: {}
 

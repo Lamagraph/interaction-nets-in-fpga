@@ -10,7 +10,7 @@ extra-doc-files:
 dependencies:
   - base
   - Cabal
-  - clash-prelude >= 1.8.1 && < 1.10
+  - clash-prelude >= 1.10.4 && < 1.11
   - lens
   - ghc-typelits-natnormalise
   - ghc-typelits-extra
@@ -75,8 +75,18 @@ ghc-options:
 
 library:
   source-dirs: src
+  other-modules: []
   exposed-modules:
     - Core.Loader
+    - Core.Memory.Memory
+    - Core.Memory.Bram
+    - Core.Memory.Cache
+    - Core.Memory.Ddr
+    - Core.Memory.Init
+    - Protocols.Axi.Helper
+    - Protocols.Ddr.Helper
+    - Protocols.Ddr.GowinController
+    - Protocols.Ddr.GowinPll
     - Core.Node
     - Core.Reducer
     - Core.MemoryManager.MemoryManager
@@ -88,7 +98,9 @@ library:
     - INet.Net
     - Core.Concrete.TypesTH
     - Core.CPU
+    - Core.Board
     - Core.Core
+    - Core.Core2L
     - GraphRewriting.Translator
     - GraphRewriting.SKI
     - Protocols.Uart.GowinMaster
@@ -100,7 +112,7 @@ executables:
     source-dirs: .
     dependencies:
       - base
-      - clash-ghc
+      - clash-ghc >= 1.10.4 && < 1.11
       - lamagraph-core
     # ghc-options: -dynamic
 
@@ -109,7 +121,7 @@ executables:
     source-dirs: .
     dependencies:
       - base
-      - clash-ghc
+      - clash-ghc >= 1.10.4 && < 1.11
       - lamagraph-core
     # ghc-options: -dynamic
 
@@ -118,7 +130,7 @@ executables:
     source-dirs: .
     dependencies:
       - base
-      - clash-ghc
+      - clash-ghc >= 1.10.4 && < 1.11
       - lamagraph-core
       - split
     # ghc-options: -dynamic
@@ -132,7 +144,7 @@ tests:
       - lamagraph-core
       - doctest-parallel >= 0.2 && < 0.4
       - QuickCheck
-      - clash-prelude-hedgehog
+      - clash-prelude-hedgehog >= 1.10.4 && < 1.11
       - hedgehog
       - tasty
       - tasty-hedgehog
@@ -150,7 +162,7 @@ tests:
     dependencies:
       - lamagraph-core
       - QuickCheck
-      - clash-prelude-hedgehog
+      - clash-prelude-hedgehog >= 1.10.4 && < 1.11
       - hedgehog
       - tasty
       - tasty-hedgehog
@@ -204,8 +216,11 @@ tests:
       - NoImplicitPrelude
     other-modules:
       - Tests.GraphRewriting.SKIExpectedNets
+      - Tests.Core.Unit.Cache
       - Tests.Core.Unit.CPU
+      - Tests.Core.Unit.Ddr
       - Tests.Core.Unit.Loader
+      - Tests.Core.Unit.Memory
       - Tests.Core.Unit.MemoryManager.MemoryManager
       - Tests.Core.Unit.Reducer
       - Tests.GraphRewriting.SKI
