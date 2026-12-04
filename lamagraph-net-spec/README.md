@@ -12,7 +12,11 @@ representation.
 - `src/NetSpec/Agents/TH.hs` — `declareAgents`: the Template Haskell
   generator for the agent-set skeleton (label enum, kind enum, arity family,
   singleton GADT, `AgentLabel` instances).
-- `lamagraph-net-spec.cabal` — package descriptor (library only).
+- `src/NetSpec/Config.hs` — the net syntax: `Term` (variables + agent
+  applications with arity-sized `Vec` children), `Config` (interface +
+  equations), `SomeAgent`, pretty-printing.
+- `tests/` — test suite (tasty).
+- `lamagraph-net-spec.cabal` — package descriptor.
 - `hie.yaml` — IDE cradle.
 
 What this package does **not** contain: allocation wrappers, node/edge
@@ -25,6 +29,7 @@ Built as part of the Stack project at the repository root:
 
 ```shell
 stack build lamagraph-net-spec
+stack test lamagraph-net-spec
 ```
 
 The full gate (format, lint, pedantic build, tests) is the `quality-gates`

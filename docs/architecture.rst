@@ -147,8 +147,14 @@ Hardware-agnostic interaction-net IR. Sits below ``lamagraph-core`` and
      - ``declareAgents``: the Template Haskell generator for the agent-set
        skeleton (label enum, kind enum, arity family, singleton GADT,
        ``AgentLabel`` instances).
+   * - ``src/NetSpec/Config.hs``
+     - The net syntax: ``Term`` (variables + agent applications with
+       arity-sized ``Vec`` children), ``Config`` (interface + equations),
+       ``SomeAgent``, pretty-printing.
+   * - ``tests/``
+     - Test suite: ``unittests.hs`` (test-library, tasty).
    * - ``lamagraph-net-spec.cabal``
-     - Package descriptor (library only; no executables or test suites yet).
+     - Package descriptor (library + ``test-library`` suite).
    * - ``hie.yaml``
      - IDE cradle mapping source paths to cabal components.
 
