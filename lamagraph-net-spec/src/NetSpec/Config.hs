@@ -26,12 +26,15 @@ module NetSpec.Config (
   DynTerm (..),
   termDyn,
   namesInTerm,
+  nameCounts,
   ppTerm,
   ppConfig,
 ) where
 
 import Clash.Prelude (Type, Vec, toList)
 import Data.List (intercalate)
+import Data.Map (Map)
+import qualified Data.Map as Map
 import NetSpec.Agents (AgentLabel (..))
 import Prelude
 
@@ -103,6 +106,12 @@ own name, an agent contributes the names of its children).
 namesInTerm :: Term f l -> [Name]
 namesInTerm (TVar n) = [n]
 namesInTerm (TAgent _ ts) = concatMap namesInTerm (toList ts)
+
+-- | The occurrence count of every name in a list of terms.
+nameCounts :: [Term f l] -> Map Name Int
+nameCounts = foldr addName Map.empty . concatMap namesInTerm
+ where
+  addName n = Map.insertWith (+) n 1
 
 {- | Pretty-print a term: a variable prints its name, an agent prints its
 runtime label (via 'show') with the children comma-separated in parens.

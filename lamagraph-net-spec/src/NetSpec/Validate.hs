@@ -22,7 +22,7 @@ module NetSpec.Validate (
 import Data.List (nub, sort, sortOn)
 import Data.Map (Map)
 import qualified Data.Map as Map
-import NetSpec.Config (Config (..), Name, namesInTerm)
+import NetSpec.Config (Config (..), Name, nameCounts, namesInTerm)
 import Prelude
 
 -- | A structural defect in a configuration.
@@ -60,15 +60,8 @@ validate cfg
   | null errors = Right totals
   | otherwise = Left (sortOn errName errors)
  where
-  bodyCounts =
-    foldr
-      addNames
-      Map.empty
-      [ namesInTerm t
-      | (s, u) <- cEquations cfg
-      , t <- [s, u]
-      ]
-  ifaceCounts = foldr (addNames . namesInTerm) Map.empty (cInterface cfg)
+  bodyCounts = nameCounts [t | (s, u) <- cEquations cfg, t <- [s, u]]
+  ifaceCounts = nameCounts (cInterface cfg)
   totals = Map.unionWith (+) bodyCounts ifaceCounts
   errors =
     [TooManyOccurrences n c | (n, c) <- Map.toAscList totals, c > 2]
@@ -92,6 +85,3 @@ names occurring once in the body.
 -}
 freeNames :: Config f l -> [Name]
 freeNames = sort . nub . concatMap namesInTerm . cInterface
-
-addNames :: [Name] -> Map Name Int -> Map Name Int
-addNames ns m = foldr (\n acc -> Map.insertWith (+) n 1 acc) m ns

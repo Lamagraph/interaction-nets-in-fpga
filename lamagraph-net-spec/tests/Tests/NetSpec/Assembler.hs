@@ -44,6 +44,12 @@ port 0.
 oneCfg :: Config Agent PeanoLabels
 oneCfg = Config [TVar 0] [(suc zero, TVar 0)]
 
+{- | The subprogram computing Add(x, y), exposing the summands as
+ports 0, 1 and the result as port 2.
+-}
+addCfg :: Config Agent PeanoLabels
+addCfg = Config [TVar 0, TVar 1, TVar 2] [(add (TVar 0) (TVar 1), TVar 2)]
+
 assemblerTests :: TestTree
 assemblerTests =
   testGroup
@@ -71,4 +77,27 @@ assemblerTests =
     , testCase "instantiate on an empty configuration" $
         instantiate (Config [] [] :: Config Agent PeanoLabels)
           @?= (Config [] [] :: Config Agent PeanoLabels, Map.empty)
+    , testCase "freePorts of the one subprogram" $
+        freePorts oneCfg
+          @?= [(0, AtAgent (SomeAgent Suc) Principal)]
+    , testCase "freePorts of the add subprogram" $
+        freePorts addCfg
+          @?= [ (0, AtAgent (SomeAgent Add) (Aux 0))
+              , (1, AtAgent (SomeAgent Add) (Aux 1))
+              , (2, AtAgent (SomeAgent Add) Principal)
+              ]
+    , testCase "freePorts reports the innermost agent for nested names" $
+        do
+          let cfg = Config [TVar 0] [(add (suc (TVar 0)) zero, zero)]
+          freePorts cfg @?= [(0, AtAgent (SomeAgent Suc) (Aux 0))]
+    , testCase "freePorts excludes bound names" $
+        do
+          let cfg = Config [TVar 0] [(add (TVar 1) (TVar 1), TVar 0)]
+          freePorts cfg @?= [(0, AtAgent (SomeAgent Add) Principal)]
+    , testCase "freePorts classifies a bare wire end" $
+        do
+          let cfg =
+                Config [TVar 0, TVar 1] [(TVar 0, TVar 1)] ::
+                  Config Agent PeanoLabels
+          freePorts cfg @?= [(0, AtBoundary), (1, AtBoundary)]
     ]

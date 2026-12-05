@@ -27,15 +27,23 @@ module NetSpec.Assembler (
   PortSite (..),
   Side (..),
   ComposeError (..),
+  freePorts,
   instantiate,
 ) where
 
-import Clash.Prelude (Type)
+import Clash.Prelude (Type, toList)
 import Data.List (nub, sort)
 import Data.Map (Map)
 import qualified Data.Map as Map
 import Data.Maybe (fromMaybe)
-import NetSpec.Config (Config (..), Name, SomeAgent (..), Term (..), namesInTerm)
+import NetSpec.Config (
+  Config (..),
+  Name,
+  SomeAgent (..),
+  Term (..),
+  nameCounts,
+  namesInTerm,
+ )
 import NetSpec.Validate (ValidationError)
 import Prelude
 
@@ -43,7 +51,9 @@ import Prelude
 numbered in auxiliary-port order (0-based).
 -}
 data PortKind
-  = -- | The principal port (the root of an agent term).
+  = {- | The principal port of an agent: the free name is a bare
+    variable paired against the agent in an equation.
+    -}
     Principal
   | -- | Auxiliary port @k@ (0-based, auxiliary-port order).
     Aux Int
@@ -51,8 +61,9 @@ data PortKind
 
 -- | Where the single body occurrence of a free port is.
 data PortSite (f :: k -> Type) (l :: Type)
-  = {- | The occurrence is a bare variable at the root of an equation
-    side (a wire end with no agent behind it).
+  = {- | A bare wire end: the free name is a bare variable paired
+    against another bare variable in an equation (no agent behind
+    it).
     -}
     AtBoundary
   | {- | The occurrence is a port of an agent occurrence: its principal
@@ -103,6 +114,67 @@ instantiate cfg = (renameConfig subst cfg, renameMap)
   renameMap = Map.fromList [(n, m + i) | (i, n) <- zip [1 ..] allNames]
   subst n = fromMaybe n (Map.lookup n renameMap)
   allTerms Config{..} = cInterface ++ [t | (s, u) <- cEquations, t <- [s, u]]
+
+{- | The free ports of a configuration, paired with the site of their
+single body occurrence, sorted by name.
+
+A free port is a name occurring exactly once in the body; in a valid
+configuration these are exactly the interface names. The site
+classifies where that body occurrence is: a port of an agent
+occurrence (its principal port, when the name is a bare variable
+paired against the agent in an equation, or one of its auxiliary
+ports), or a bare wire end with no agent behind it ('AtBoundary').
+-}
+freePorts :: Config f l -> [(Name, PortSite f l)]
+freePorts cfg =
+  [ (n, siteIn eqs n)
+  | (n, c) <- Map.toAscList (nameCounts bodyTerms)
+  , c == 1
+  ]
+ where
+  eqs = cEquations cfg
+  bodyTerms = [t | (s, u) <- eqs, t <- [s, u]]
+
+{- | The site of @n@ in the first side of the first equation containing
+it. The caller passes only names with exactly one body occurrence, so
+the search always succeeds; the fallback is unreachable.
+-}
+siteIn :: [(Term f l, Term f l)] -> Name -> PortSite f l
+siteIn [] _ = AtBoundary
+siteIn ((l, r) : rest) n =
+  case sideSite l r n of
+    Just s -> s
+    Nothing -> case sideSite r l n of
+      Just s -> s
+      Nothing -> siteIn rest n
+
+{- | The site of @n@ in the side @t@ of an equation, given the partner
+side.
+-}
+sideSite :: Term f l -> Term f l -> Name -> Maybe (PortSite f l)
+sideSite (TVar m) partner n
+  | m == n =
+      case partner of
+        TAgent a _ -> Just (AtAgent (SomeAgent a) Principal)
+        TVar _ -> Just AtBoundary
+  | otherwise = Nothing
+sideSite t _ n = nestedSite t n
+
+{- | The site of a name nested inside a term: the innermost agent
+enclosing it, with the 0-based index of the child slot.
+-}
+nestedSite :: Term f l -> Name -> Maybe (PortSite f l)
+nestedSite (TAgent a ts) n =
+  go 0 (toList ts)
+ where
+  go _ [] = Nothing
+  go k (t : rest)
+    | n `elem` namesInTerm t =
+        case t of
+          TAgent _ _ -> nestedSite t n
+          TVar _ -> Just (AtAgent (SomeAgent a) (Aux k))
+    | otherwise = go (k + 1) rest
+nestedSite (TVar _) _ = Nothing
 
 renameTerm :: (Name -> Name) -> Term f l -> Term f l
 renameTerm f (TVar n) = TVar (f n)

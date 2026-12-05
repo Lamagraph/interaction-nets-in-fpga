@@ -9,7 +9,6 @@ Description : Unit tests: structural validation in "NetSpec.Validate"
 module Tests.NetSpec.Validate (validateTests) where
 
 import Clash.Prelude (Vec (Nil, (:>)))
-import Data.Map (Map)
 import qualified Data.Map as Map
 import NetSpec.Agents (AgentLabel (..))
 import NetSpec.Agents.TH (declareAgents)
