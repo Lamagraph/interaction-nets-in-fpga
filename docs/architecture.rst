@@ -154,6 +154,9 @@ Hardware-agnostic interaction-net IR. Sits below ``lamagraph-core`` and
    * - ``src/NetSpec/Validate.hs``
      - Structural validation: the wire discipline (each name at most twice,
        free ports declared in the interface), collecting all errors.
+   * - ``src/NetSpec/Assembler.hs``
+     - Subprogram composition: port sites, deterministic fresh-name
+       instantiation (capture-safe), and gluing via an explicit name map.
    * - ``tests/``
      - Test suite: ``unittests.hs`` (test-library, tasty).
    * - ``lamagraph-net-spec.cabal``

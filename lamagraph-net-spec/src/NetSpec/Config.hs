@@ -25,6 +25,7 @@ module NetSpec.Config (
   agentOf,
   DynTerm (..),
   termDyn,
+  namesInTerm,
   ppTerm,
   ppConfig,
 ) where
@@ -95,6 +96,13 @@ data DynTerm (f :: k -> Type) (l :: Type) where
 termDyn :: Term f l -> DynTerm f l
 termDyn (TVar n) = DynVar n
 termDyn (TAgent a ts) = DynAgent a ts
+
+{- | The wire names occurring in a term, in term order (a variable is its
+own name, an agent contributes the names of its children).
+-}
+namesInTerm :: Term f l -> [Name]
+namesInTerm (TVar n) = [n]
+namesInTerm (TAgent _ ts) = concatMap namesInTerm (toList ts)
 
 {- | Pretty-print a term: a variable prints its name, an agent prints its
 runtime label (via 'show') with the children comma-separated in parens.

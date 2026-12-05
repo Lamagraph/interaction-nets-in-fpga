@@ -18,6 +18,9 @@ representation.
 - `src/NetSpec/Validate.hs` — structural validation: the wire discipline
   (each name at most twice, free ports declared in the interface),
   collecting all errors.
+- `src/NetSpec/Assembler.hs` — subprogram composition: port sites,
+  deterministic fresh-name instantiation (capture-safe), and gluing via an
+  explicit name map.
 - `tests/` — test suite (tasty).
 - `lamagraph-net-spec.cabal` — package descriptor.
 - `hie.yaml` — IDE cradle.

@@ -19,11 +19,10 @@ module NetSpec.Validate (
   freeNames,
 ) where
 
-import Clash.Prelude (toList)
 import Data.List (nub, sort, sortOn)
 import Data.Map (Map)
 import qualified Data.Map as Map
-import NetSpec.Config (Config (..), Name, Term (..))
+import NetSpec.Config (Config (..), Name, namesInTerm)
 import Prelude
 
 -- | A structural defect in a configuration.
@@ -93,10 +92,6 @@ names occurring once in the body.
 -}
 freeNames :: Config f l -> [Name]
 freeNames = sort . nub . concatMap namesInTerm . cInterface
-
-namesInTerm :: Term f l -> [Name]
-namesInTerm (TVar n) = [n]
-namesInTerm (TAgent _ ts) = concatMap namesInTerm (toList ts)
 
 addNames :: [Name] -> Map Name Int -> Map Name Int
 addNames ns m = foldr (\n acc -> Map.insertWith (+) n 1 acc) m ns
