@@ -26,13 +26,13 @@ peanoExampleTests =
                 Right _ -> return ()
                 Left errs -> assertBool ("validation failed: " ++ show errs) False
             )
-            [oneSub, addSub, plusOne, onePlusZero, runningExample, two]
+            [oneSub, zeroSub, addSub, plusOne, onePlusZero, runningExample, two]
     , testCase "plusOne exposes the result and the second summand" $
         freeNames plusOne @?= [1, 2]
     , testCase "onePlusZero exposes the second summand" $
         freeNames onePlusZero @?= [1]
     , testCase "runningExample exposes the result" $
-        freeNames runningExample @?= [0]
+        freeNames runningExample @?= [15]
     , testCase "two is 1 + 1 with a single result port" $
         do
           two

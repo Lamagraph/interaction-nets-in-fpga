@@ -20,13 +20,13 @@ Fernández–Mackie Ex. 2 (and the compiler's @peanoRule@):
   port 1 is the second summand, and the principal port is the first
   summand — an equation @Add(r, s) = t@ reads as @t + s = r@.
 
-The subprograms ('oneSub', 'addSub') are the building blocks for
-composition with the "NetSpec.Build" builder ('oneP' and 'addP' are
-the corresponding actions); 'two' demonstrates the intended usage
-(encoding 1 twice and gluing the two copies into an addition) as a
-do-block. The builder's 'build' unwraps the error with an explicit
-message: the compositions are statically valid, so the failure branch
-is unreachable.
+The subprograms ('oneSub', 'zeroSub', 'addSub') are the building
+blocks for composition with the "NetSpec.Build" builder ('oneP',
+'zeroP', and 'addP' are the corresponding actions); 'two' and
+'runningExample' demonstrate the intended usage as do-blocks. The
+builder's 'build' unwraps the error with an explicit message: the
+compositions are statically valid, so the failure branch is
+unreachable.
 
 Both example modules ("NetSpec.Examples.Peano" and
 "NetSpec.Examples.Lambda") export an @Agent@ singleton GADT under the
@@ -43,8 +43,10 @@ module NetSpec.Examples.Peano (
   add,
   one,
   oneSub,
+  zeroSub,
   addSub,
   oneP,
+  zeroP,
   addP,
   plusOne,
   onePlusZero,
@@ -98,6 +100,12 @@ one = succ zero
 oneSub :: Config Agent PeanoLabels
 oneSub = Config [TVar 0] [(one, TVar 0)]
 
+{- | The subprogram computing 0, exposing the result as port 0:
+@⟨ r | Zero = r ⟩@.
+-}
+zeroSub :: Config Agent PeanoLabels
+zeroSub = Config [TVar 0] [(zero, TVar 0)]
+
 {- | The subprogram computing an addition, exposing port 0 as the
 result, port 1 as the second summand, and port 2 as the first summand:
 @⟨ res, sec, fst | Add(res, sec) = fst ⟩@.
@@ -108,6 +116,10 @@ addSub = Config [TVar 0, TVar 1, TVar 2] [(add (TVar 0) (TVar 1), TVar 2)]
 -- | 'oneSub' as a builder action: the result is exposed.
 oneP :: NetT Agent PeanoLabels Name
 oneP = single (runSub oneSub [] [])
+
+-- | 'zeroSub' as a builder action: the result is exposed.
+zeroP :: NetT Agent PeanoLabels Name
+zeroP = single (runSub zeroSub [] [])
 
 {- | 'addSub' as a builder action: both summands are given (ports 2
 and 1 of 'addSub'), the result is exposed.
@@ -129,17 +141,19 @@ onePlusZero :: Config Agent PeanoLabels
 onePlusZero = Config [TVar 1] [(one, add zero (TVar 1))]
 
 {- | The running example of the design doc (§2.5),
-@(1+1) + (1+0)@: the outer addition's result is the inner addition's
-first summand, so the net computes @r = 3@. Exposes the result
-(port 0).
+@(1+1) + (1+0)@, built with the "NetSpec.Build" builder: the two inner
+additions (1+1 and 1+0) are glued into the two summand ports of the
+outer addition, so the net computes @r = 3@. Exposes the result.
 -}
 runningExample :: Config Agent PeanoLabels
-runningExample =
-  Config
-    [TVar 0]
-    [ (add (add (TVar 0) (TVar 1)) one, one)
-    , (add (TVar 1) zero, one)
-    ]
+runningExample = build $ do
+  a1 <- oneP
+  a2 <- oneP
+  b1 <- oneP
+  b2 <- zeroP
+  a <- addP a1 a2
+  b <- addP b1 b2
+  addP a b
 
 {- | 2 = 1 + 1, built with the "NetSpec.Build" builder: two copies of
 'oneSub' are glued into the two summand ports of 'addSub', and the
