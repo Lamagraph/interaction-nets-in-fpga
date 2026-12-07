@@ -16,7 +16,10 @@ Positional composition (pair the i-th free port with the i-th) is
 deliberately not offered: it is ambiguous whenever the two subprograms
 expose their ports in different orders or with different arities, and
 an explicit map is no longer inconvenient once the ports are known
-(see "NetSpec.Validate" freeNames).
+(see "NetSpec.Validate" freeNames). 'composeInto' glues a subprogram
+into an accumulator, preserving the accumulator's names, so that
+successive compositions compose against a stable frame of reference
+(this is what "NetSpec.Build" relies on).
 
 Name capture is handled by 'instantiate': before gluing, both operands
 are renamed to fresh names, the second operand starting beyond the
@@ -31,6 +34,7 @@ module NetSpec.Assembler (
   Side (..),
   ComposeError (..),
   compose,
+  composeInto,
   freePorts,
   instantiate,
 ) where
@@ -214,6 +218,44 @@ compose sigma cfgA cfgB =
        in case validate merged of
             Right _ -> Right merged
             Left errs -> Left (InvalidGluedResult (translateErrors mA mB errs))
+
+{- | Glue a subprogram into an accumulator through an explicit name
+map, preserving the accumulator's names.
+
+Each pair @(i, j)@ of the map connects port @i@ of the first
+configuration (the subprogram) with name @j@ of the second (the
+accumulator): the two wire ends become one internal wire. A port is
+/connectable/ exactly as in 'compose'.
+
+Unlike 'compose', only the subprogram is renamed: it is instantiated
+beyond the accumulator's largest name, so the accumulator's names —
+including its open ports — are preserved. Successive calls therefore
+compose against a stable frame of reference: a port name returned by
+one call remains valid for the next. The subprogram's names are
+local, so name capture is handled exactly as in 'compose', and the
+glued configuration is re-validated the same way.
+
+The merged interface is the accumulator's remaining ports followed by
+the subprogram's remaining ports.
+-}
+composeInto :: [(Name, Name)] -> Config f l -> Config f l -> Either ComposeError (Config f l)
+composeInto sigma sub acc =
+  case checkMap sigma (connectable sub) (connectable acc) of
+    Left err -> Left err
+    Right () ->
+      let mAcc = maximum (concatMap namesInTerm (allTerms acc) ++ [0])
+          (sub', mSub) = instantiateFrom (mAcc + 1) sub
+          m = maximum (concatMap namesInTerm (allTerms sub' ++ allTerms acc) ++ [0])
+          sub'' = foldr (\(k, (i, _)) cfg -> glueOne (freshOf mSub i) (m + 1 + k) cfg) sub' (zip [0 ..] sigma)
+          acc'' = foldr (\(k, (_, j)) cfg -> glueOne j (m + 1 + k) cfg) acc (zip [0 ..] sigma)
+          merged =
+            Config
+              { cInterface = cInterface acc'' ++ cInterface sub''
+              , cEquations = cEquations acc'' ++ cEquations sub''
+              }
+       in case validate merged of
+            Right _ -> Right merged
+            Left errs -> Left (InvalidGluedResult (translateErrors mSub Map.empty errs))
 
 {- | Check the name map: no name mapped twice on the same side, and
 every mapped name connectable in its configuration. Reports the

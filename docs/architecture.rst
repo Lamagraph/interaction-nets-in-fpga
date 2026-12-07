@@ -157,6 +157,10 @@ Hardware-agnostic interaction-net IR. Sits below ``lamagraph-core`` and
    * - ``src/NetSpec/Assembler.hs``
      - Subprogram composition: port sites, deterministic fresh-name
        instantiation (capture-safe), and gluing via an explicit name map.
+   * - ``src/NetSpec/Build.hs``
+     - The do-notation builder: composing subprograms into nets as a
+       program over the accumulated configuration (a thin layer over
+       ``compose``).
    * - ``src/NetSpec/Examples/Peano.hs``
      - Peano-arithmetic example nets (``Zero``/``Succ``/``Add``): the
        subprograms, the ported backend nets, and a composition demo —
