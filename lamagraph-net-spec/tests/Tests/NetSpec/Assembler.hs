@@ -13,6 +13,9 @@ import NetSpec.Examples.Peano
 import NetSpec.Validate (ValidationError (DanglingName, TooManyOccurrences))
 import Test.Tasty
 import Test.Tasty.HUnit
+
+-- Hide Prelude.succ: GHC reports the imported 'succ' and Prelude.succ
+-- as ambiguous.
 import Prelude hiding (succ)
 
 type T = Term Agent PeanoLabels

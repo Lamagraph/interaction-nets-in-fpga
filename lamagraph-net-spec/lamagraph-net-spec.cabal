@@ -88,6 +88,7 @@ library
     NetSpec.Agents.TH
     NetSpec.Assembler
     NetSpec.Config
+    NetSpec.Examples.Lambda
     NetSpec.Examples.Peano
     NetSpec.Validate
   default-language: Haskell2010
@@ -102,6 +103,7 @@ test-suite test-library
   other-modules:
     Tests.NetSpec.Assembler
     Tests.NetSpec.Config
+    Tests.NetSpec.Examples.Lambda
     Tests.NetSpec.Examples.Peano
     Tests.NetSpec.Validate
   build-depends:

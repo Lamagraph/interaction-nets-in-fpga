@@ -161,6 +161,11 @@ Hardware-agnostic interaction-net IR. Sits below ``lamagraph-core`` and
      - Peano-arithmetic example nets (``Zero``/``Succ``/``Add``): the
        subprograms, the ported backend nets, and a composition demo —
        finished ``Config`` values that will feed both backends.
+   * - ``src/NetSpec/Examples/Lambda.hs``
+     - Lambda-calculus example nets (``Apply``/``Abstract``/``Erase``/
+       ``Duplicate``, the full alphabet matching core's
+       ``AgentSimpleLambda``): the subprograms, the ported backend net,
+       and a composition demo.
    * - ``tests/``
      - Test suite: ``unittests.hs`` (test-library, tasty).
    * - ``lamagraph-net-spec.cabal``

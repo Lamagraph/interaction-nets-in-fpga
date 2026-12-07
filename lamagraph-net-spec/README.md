@@ -24,6 +24,10 @@ representation.
 - `src/NetSpec/Examples/Peano.hs` — Peano-arithmetic example nets
   (`Zero`/`Succ`/`Add`): the subprograms, the ported backend nets, and a
   composition demo — finished `Config` values that will feed both backends.
+- `src/NetSpec/Examples/Lambda.hs` — lambda-calculus example nets
+  (`Apply`/`Abstract`/`Erase`/`Duplicate`, the full alphabet matching
+  core's `AgentSimpleLambda`): the subprograms, the ported backend net,
+  and a composition demo.
 - `tests/` — test suite (tasty).
 - `lamagraph-net-spec.cabal` — package descriptor.
 - `hie.yaml` — IDE cradle.

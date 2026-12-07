@@ -52,6 +52,9 @@ import NetSpec.Agents (AgentLabel (..))
 import NetSpec.Agents.TH (declareAgents)
 import NetSpec.Assembler (PortKind (Aux), PortSite (AtAgent), compose, freePorts)
 import NetSpec.Config (Config (..), Name, Term (..))
+
+-- Hide Prelude.succ: GHC reports the local 'succ' and Prelude.succ as
+-- ambiguous (a local definition does not shadow the import).
 import Prelude hiding (succ)
 
 $( declareAgents
