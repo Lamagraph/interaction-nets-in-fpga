@@ -6,8 +6,8 @@
 Module      : NetSpec.Examples.Lambda
 Description : Lambda-calculus example nets for both backends
 
-Specification-level examples in the net IR: finished 'Config' values,
-no rules, no reduction, no backend runs. These nets are the single
+Specification-level examples in the net IR: finished configuration
+values, no rules, no reduction, no backend runs. These nets are the single
 source that will later feed both backends (the software interpreter and
 the Clash hardware) through their respective bridges.
 
@@ -39,7 +39,9 @@ qualified when both are in scope.
 -}
 module NetSpec.Examples.Lambda (
   LambdaLabels,
+  AgentKind (..),
   Agent (..),
+  T,
   apply,
   abstract,
   erase,
@@ -54,7 +56,7 @@ module NetSpec.Examples.Lambda (
 
 import Clash.Prelude (Vec (Nil, (:>)))
 import NetSpec.Agents (AgentLabel (..))
-import NetSpec.Agents.TH (declareAgents)
+import NetSpec.Agents.TH (declareAgentDocs, declareAgents)
 import NetSpec.Assembler (compose)
 import NetSpec.Config (Config (..), Term (..))
 import Prelude
@@ -67,7 +69,9 @@ $( declareAgents
      , ("Duplicate", 2)
      ]
  )
+$(declareAgentDocs "LambdaLabels")
 
+-- | Terms of the lambda-calculus agent set.
 type T = Term Agent LambdaLabels
 
 {- | Application: @Apply(result, arg)@, the principal port being the

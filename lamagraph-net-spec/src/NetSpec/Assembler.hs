@@ -16,7 +16,7 @@ Positional composition (pair the i-th free port with the i-th) is
 deliberately not offered: it is ambiguous whenever the two subprograms
 expose their ports in different orders or with different arities, and
 an explicit map is no longer inconvenient once the ports are known
-(see "NetSpec.Validate" 'freeNames').
+(see "NetSpec.Validate" freeNames).
 
 Name capture is handled by 'instantiate': before gluing, both operands
 are renamed to fresh names, the second operand starting beyond the

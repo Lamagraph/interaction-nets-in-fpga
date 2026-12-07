@@ -6,8 +6,8 @@
 Module      : NetSpec.Examples.Peano
 Description : Peano-arithmetic example nets for both backends
 
-Specification-level examples in the net IR: finished 'Config' values,
-no rules, no reduction, no backend runs. These nets are the single
+Specification-level examples in the net IR: finished configuration
+values, no rules, no reduction, no backend runs. These nets are the single
 source that will later feed both backends (the software interpreter and
 the Clash hardware) through their respective bridges.
 
@@ -34,7 +34,9 @@ qualified when both are in scope.
 -}
 module NetSpec.Examples.Peano (
   PeanoLabels,
+  AgentKind (..),
   Agent (..),
+  T,
   zero,
   succ,
   add,
@@ -49,7 +51,7 @@ module NetSpec.Examples.Peano (
 
 import Clash.Prelude (Vec (Nil, (:>)))
 import NetSpec.Agents (AgentLabel (..))
-import NetSpec.Agents.TH (declareAgents)
+import NetSpec.Agents.TH (declareAgentDocs, declareAgents)
 import NetSpec.Assembler (PortKind (Aux), PortSite (AtAgent), compose, freePorts)
 import NetSpec.Config (Config (..), Name, Term (..))
 
@@ -64,7 +66,9 @@ $( declareAgents
      , ("Add", 2)
      ]
  )
+$(declareAgentDocs "PeanoLabels")
 
+-- | Terms of the Peano agent set.
 type T = Term Agent PeanoLabels
 
 -- | 0.

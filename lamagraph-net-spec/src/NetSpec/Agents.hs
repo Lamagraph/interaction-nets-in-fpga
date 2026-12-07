@@ -29,7 +29,7 @@ emits one instance per agent, bridging @AgentArityOf@ to the kind-indexed
 arity family of that set (e.g. @AgentArityOf (Agent 'ApplyKind) = AgentArity
 'ApplyKind@). The functional dependency @agentSingleton -> agentType@ fixes one
 runtime label type per set. Keeping the arity in the type is what lets the
-rule EDSL's 'fresh' size the returned port vector from the declaration instead
+rule EDSL's fresh size the returned port vector from the declaration instead
 of trusting a term-level number.
 -}
 class

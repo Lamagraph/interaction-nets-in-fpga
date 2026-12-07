@@ -122,7 +122,7 @@ import Clash.Prelude hiding (Index, imap, (:>))
 import Clash.Sized.Index (Index)
 import qualified Clash.Sized.Vector as Vec
 import INet.Edsl
-import INet.Edsl.Agents (declareAgents)
+import INet.Edsl.Agents (declareAgentDocs, declareAgents)
 import INet.Edsl.Dispatch (declareINet, rule)
 
 -- ====================
@@ -143,6 +143,7 @@ $( declareAgents
      , ("Duplicate", 2)
      ]
  )
+$(declareAgentDocs "AgentSimpleLambda")
 
 -- ====================
 -- Secondary-port indices for arity-2 agents

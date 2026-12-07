@@ -9,6 +9,7 @@ their import.
 module INet.Edsl.Agents (
   AgentDecl,
   declareAgents,
+  declareAgentDocs,
 ) where
 
-import NetSpec.Agents.TH (AgentDecl, declareAgents)
+import NetSpec.Agents.TH (AgentDecl, declareAgentDocs, declareAgents)

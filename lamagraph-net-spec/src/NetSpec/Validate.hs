@@ -47,6 +47,7 @@ data ValidationError
       }
   deriving (Show, Eq)
 
+-- | The name a validation error is about.
 errName :: ValidationError -> Name
 errName (TooManyOccurrences n _) = n
 errName (DanglingName n) = n
