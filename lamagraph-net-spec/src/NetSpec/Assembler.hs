@@ -7,8 +7,10 @@ Description : Subprogram composition for the net IR
 A configuration with a non-empty interface is a /subprogram/: its
 interface names are open ports. This module provides the primitives
 for gluing subprograms together: the port-site vocabulary
-('PortKind', 'PortSite'), deterministic fresh-name renaming
-('instantiate'), and composition through an explicit name map.
+('PortKind', 'PortSite'), locating the free ports of a configuration
+('freePorts'), deterministic fresh-name renaming ('instantiate'), and
+'compose', which glues two configurations through an explicit name
+map.
 
 Positional composition (pair the i-th free port with the i-th) is
 deliberately not offered: it is ambiguous whenever the two subprograms
@@ -27,15 +29,18 @@ module NetSpec.Assembler (
   PortSite (..),
   Side (..),
   ComposeError (..),
+  compose,
   freePorts,
   instantiate,
 ) where
 
 import Clash.Prelude (Type, toList)
-import Data.List (nub, sort)
+import Data.List (nub, sort, sortOn)
 import Data.Map (Map)
 import qualified Data.Map as Map
 import Data.Maybe (fromMaybe)
+import Data.Set (Set)
+import qualified Data.Set as Set
 import NetSpec.Config (
   Config (..),
   Name,
@@ -44,7 +49,7 @@ import NetSpec.Config (
   nameCounts,
   namesInTerm,
  )
-import NetSpec.Validate (ValidationError)
+import NetSpec.Validate (ValidationError (..), errName, validate)
 import Prelude
 
 {- | The kind of an agent port: the principal port, or auxiliary port
@@ -113,7 +118,12 @@ instantiate cfg = (renameConfig subst cfg, renameMap)
     ns -> maximum ns
   renameMap = Map.fromList [(n, m + i) | (i, n) <- zip [1 ..] allNames]
   subst n = fromMaybe n (Map.lookup n renameMap)
-  allTerms Config{..} = cInterface ++ [t | (s, u) <- cEquations, t <- [s, u]]
+
+{- | All terms of a configuration: the interface terms plus both sides
+of every equation.
+-}
+allTerms :: Config f l -> [Term f l]
+allTerms cfg = cInterface cfg ++ [t | (s, u) <- cEquations cfg, t <- [s, u]]
 
 {- | The free ports of a configuration, paired with the site of their
 single body occurrence, sorted by name.
@@ -147,6 +157,131 @@ siteIn ((l, r) : rest) n =
     Nothing -> case sideSite r l n of
       Just s -> s
       Nothing -> siteIn rest n
+
+{- | Glue two configurations together through an explicit name map.
+
+Each pair @(i, j)@ of the map connects port @i@ of the first
+configuration with port @j@ of the second: the two wire ends become one
+internal wire. A port is /connectable/ when its name occurs exactly
+once in the body (in a valid configuration: exactly the interface
+names).
+
+The map is checked before gluing: a mapped name that is not a
+connectable port of its configuration yields 'UnknownPort', and a name
+mapped to two partners on the same side yields 'DuplicateBinding'.
+
+Gluing is capture-safe: both operands are first renamed to fresh names
+by 'instantiate', and each glued wire gets a fresh name beyond all of
+them, so a glued wire can never collide with an internal wire of either
+operand. The glued configuration is always re-validated; if it fails
+(e.g. because an operand was already invalid), the errors are reported
+with the operands' original names via 'InvalidGluedResult'.
+
+An empty map is the disjoint union of the two configurations; it
+succeeds only when the two operands share no names at all.
+
+Positional composition (pair the i-th free port with the i-th) is
+deliberately not offered: it is ambiguous whenever the two
+subprograms expose their ports in different orders or with different
+arities.
+-}
+compose :: [(Name, Name)] -> Config f l -> Config f l -> Either ComposeError (Config f l)
+compose sigma cfgA cfgB =
+  case checkMap sigma (connectable cfgA) (connectable cfgB) of
+    Left err -> Left err
+    Right () ->
+      let (cfgA', mA) = instantiate cfgA
+          (cfgB', mB) = instantiate cfgB
+          m = maximum (concatMap namesInTerm (allTerms cfgA' ++ allTerms cfgB') ++ [0])
+          cfgA'' = foldr (\(k, (i, _)) cfg -> glueOne (freshOf mA i) (m + 1 + k) cfg) cfgA' (zip [0 ..] sigma)
+          cfgB'' = foldr (\(k, (_, j)) cfg -> glueOne (freshOf mB j) (m + 1 + k) cfg) cfgB' (zip [0 ..] sigma)
+          merged =
+            Config
+              { cInterface = cInterface cfgA'' ++ cInterface cfgB''
+              , cEquations = cEquations cfgA'' ++ cEquations cfgB''
+              }
+       in case validate merged of
+            Right _ -> Right merged
+            Left errs -> Left (InvalidGluedResult (translateErrors mA mB errs))
+
+{- | Check the name map: no name mapped twice on the same side, and
+every mapped name connectable in its configuration. Reports the
+first failure.
+-}
+checkMap :: [(Name, Name)] -> Set Name -> Set Name -> Either ComposeError ()
+checkMap sigma freeA freeB =
+  case firstDup (map fst sigma) of
+    Just n -> Left (DuplicateBinding LeftConfig n)
+    Nothing -> case firstDup (map snd sigma) of
+      Just n -> Left (DuplicateBinding RightConfig n)
+      Nothing -> case firstMissing freeA (map fst sigma) of
+        Just n -> Left (UnknownPort LeftConfig n)
+        Nothing -> case firstMissing freeB (map snd sigma) of
+          Just n -> Left (UnknownPort RightConfig n)
+          Nothing -> Right ()
+
+-- | The first name occurring twice in the list, if any.
+firstDup :: [Name] -> Maybe Name
+firstDup = go Set.empty
+ where
+  go _ [] = Nothing
+  go seen (n : rest)
+    | n `Set.member` seen = Just n
+    | otherwise = go (Set.insert n seen) rest
+
+-- | The first name of the list not in the set, if any.
+firstMissing :: Set Name -> [Name] -> Maybe Name
+firstMissing _ [] = Nothing
+firstMissing free (n : rest)
+  | n `Set.member` free = firstMissing free rest
+  | otherwise = Just n
+
+{- | Look up a name in an instantiation map. The caller guarantees the
+name is present (every name occurring in a configuration is renamed
+by 'instantiate'); the fallback is unreachable.
+-}
+freshOf :: Map Name Name -> Name -> Name
+freshOf m n = fromMaybe n (Map.lookup n m)
+
+{- | The connectable ports of a configuration: the names occurring
+exactly once in the body.
+-}
+connectable :: Config f l -> Set Name
+connectable cfg =
+  Set.fromList [n | (n, c) <- Map.toAscList (nameCounts bodyTerms), c == 1]
+ where
+  bodyTerms = [t | (s, u) <- cEquations cfg, t <- [s, u]]
+
+{- | Substitute one name throughout a configuration and drop the
+interface entries that are exactly the replacement name (a glued
+port leaves the interface).
+-}
+glueOne :: Name -> Name -> Config f l -> Config f l
+glueOne old new cfg =
+  cfg'
+    { cInterface = filter (not . isBare new) (cInterface cfg')
+    }
+ where
+  cfg' = renameConfig (\n -> if n == old then new else n) cfg
+  isBare m (TVar n) = n == m
+  isBare _ _ = False
+
+{- | Translate the fresh names of a glued configuration back to the
+operands' original names (for error reporting), re-sorting by name.
+-}
+translateErrors :: Map Name Name -> Map Name Name -> [ValidationError] -> [ValidationError]
+translateErrors mA mB = sortOn errName . map translate
+ where
+  invA = invert mA
+  invB = invert mB
+  invert m = Map.fromList [(v, k) | (k, v) <- Map.toList m]
+  translate (TooManyOccurrences n c) = TooManyOccurrences (back n) c
+  translate (DanglingName n) = DanglingName (back n)
+  translate (InterfaceOnlyName n) = InterfaceOnlyName (back n)
+  back n =
+    fromMaybe
+      (fromMaybe n (Map.lookup n invB))
+      (Map.lookup n invA)
 
 {- | The site of @n@ in the side @t@ of an equation, given the partner
 side.

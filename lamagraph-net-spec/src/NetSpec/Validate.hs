@@ -14,6 +14,7 @@ and returns the total occurrence table (body + interface) on success.
 -}
 module NetSpec.Validate (
   ValidationError (..),
+  errName,
   validate,
   isClosed,
   freeNames,
