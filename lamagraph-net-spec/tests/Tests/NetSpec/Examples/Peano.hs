@@ -37,10 +37,10 @@ peanoExampleTests =
         do
           two
             @?= Config
-              [TVar 2]
-              [ (succ zero, TVar 5)
-              , (succ zero, TVar 4)
-              , (add (TVar 2) (TVar 5), TVar 4)
+              [TVar 3]
+              [ (succ zero, TVar 6)
+              , (succ zero, TVar 7)
+              , (add (TVar 3) (TVar 7), TVar 6)
               ]
-          freePorts two @?= [(2, AtAgent (SomeAgent Add) (Aux 0))]
+          freePorts two @?= [(3, AtAgent (SomeAgent Add) (Aux 0))]
     ]

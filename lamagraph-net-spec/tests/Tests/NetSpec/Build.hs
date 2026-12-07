@@ -11,7 +11,9 @@ import NetSpec.Examples.Peano (
   Agent (..),
   PeanoLabels,
   add,
+  addP,
   addSub,
+  oneP,
   oneSub,
   succ,
   zero,
@@ -23,16 +25,6 @@ import Test.Tasty.HUnit
 -- Hide Prelude.succ: GHC reports the imported 'succ' and Prelude.succ
 -- as ambiguous.
 import Prelude hiding (succ)
-
--- | 'oneSub' as a builder action: the result is exposed.
-oneP :: NetT Agent PeanoLabels Name
-oneP = single (runSub oneSub [] [])
-
-{- | 'addSub' as a builder action: both summands are given (ports 2
-and 1 of 'addSub'), the result is exposed.
--}
-addP :: Name -> Name -> NetT Agent PeanoLabels Name
-addP first second = single (runSub addSub [2, 1] [first, second])
 
 buildTests :: TestTree
 buildTests =

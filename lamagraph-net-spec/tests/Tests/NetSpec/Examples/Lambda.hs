@@ -39,10 +39,10 @@ lambdaExampleTests =
         do
           composedSelfApplyIdentity
             @?= Config
-              [TVar 4, TVar 5]
-              [(abstract (TVar 3) (TVar 3), TVar 7), (apply (TVar 4) (TVar 5), TVar 7)]
+              [TVar 3, TVar 4]
+              [(abstract (TVar 2) (TVar 2), TVar 6), (apply (TVar 3) (TVar 4), TVar 6)]
           freePorts composedSelfApplyIdentity
-            @?= [ (4, AtAgent (SomeAgent Apply) (Aux 0))
-                , (5, AtAgent (SomeAgent Apply) (Aux 1))
+            @?= [ (3, AtAgent (SomeAgent Apply) (Aux 0))
+                , (4, AtAgent (SomeAgent Apply) (Aux 1))
                 ]
     ]
