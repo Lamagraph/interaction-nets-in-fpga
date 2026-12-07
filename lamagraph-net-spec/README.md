@@ -21,6 +21,9 @@ representation.
 - `src/NetSpec/Assembler.hs` — subprogram composition: port sites,
   deterministic fresh-name instantiation (capture-safe), and gluing via an
   explicit name map.
+- `src/NetSpec/Examples/Peano.hs` — Peano-arithmetic example nets
+  (`Zero`/`Succ`/`Add`): the subprograms, the ported backend nets, and a
+  composition demo — finished `Config` values that will feed both backends.
 - `tests/` — test suite (tasty).
 - `lamagraph-net-spec.cabal` — package descriptor.
 - `hie.yaml` — IDE cradle.
