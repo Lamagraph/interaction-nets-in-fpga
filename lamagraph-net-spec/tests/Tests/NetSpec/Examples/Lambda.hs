@@ -28,7 +28,7 @@ lambdaExampleTests =
     , testCase "identity exposes the result" $
         freeNames identity @?= [0]
     , testCase "selfApplyIdentity exposes the result" $
-        freeNames selfApplyIdentity @?= [1]
+        freeNames selfApplyIdentity @?= [5]
     , testCase "erasedApplication is closed" $
         freeNames erasedApplication @?= []
     , testCase "selfApply exposes the result" $

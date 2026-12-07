@@ -26,11 +26,11 @@ per the core beta rule (and the compiler's @lLambdaRule@):
   wire, the two auxiliary ports are the copies.
 
 The subprograms ('identity', 'applySub') are the building blocks for
-composition with the "NetSpec.Build" builder ('identityP' and
-'applyP' are the corresponding actions);
-'composedSelfApplyIdentity' demonstrates the intended usage as a
-do-block. The builder's 'build' unwraps the error with an explicit
-message: the composition is statically valid, so the failure branch
+composition with the "NetSpec.Build" builder ('identityP', 'applyP',
+and 'applyTo' are the corresponding actions); 'selfApplyIdentity' and
+'composedSelfApplyIdentity' demonstrate the intended usage as
+do-blocks. The builder's 'build' unwraps the error with an explicit
+message: the compositions are statically valid, so the failure branch
 is unreachable.
 
 Both example modules ("NetSpec.Examples.Peano" and
@@ -54,6 +54,7 @@ module NetSpec.Examples.Lambda (
   applySub,
   identityP,
   applyP,
+  applyTo,
   composedSelfApplyIdentity,
 ) where
 
@@ -106,11 +107,15 @@ identity :: Config Agent LambdaLabels
 identity = Config [TVar 0] [(abstract (TVar 1) (TVar 1), TVar 0)]
 
 {- | Ported from @lLambdaNet1@ in "Lamagraph.Compiler.Nets.Examples":
-(λx.x)(λy.y) = r. Exposes the result (port 1).
+(λx.x)(λy.y) = r, built with the "NetSpec.Build" builder: two copies
+of 'identity' are glued into the function and argument ports of
+'applySub', and the result port is exposed.
 -}
 selfApplyIdentity :: Config Agent LambdaLabels
-selfApplyIdentity =
-  Config [TVar 1] [(abstract (TVar 2) (TVar 2), apply (TVar 1) (abstract (TVar 3) (TVar 3)))]
+selfApplyIdentity = build $ do
+  fn <- identityP
+  arg <- identityP
+  applyTo fn arg
 
 -- | (λx.x) applied to the erasing term: (λx.x)⊥ = ⊥. Closed.
 erasedApplication :: Config Agent LambdaLabels
@@ -144,6 +149,12 @@ applyP fn = do
   case ports of
     [res, arg] -> pure (res, arg)
     _ -> error "NetSpec.Examples.Lambda: applyP: expected exactly two ports"
+
+{- | 'applySub' as a builder action: both the function (port 2) and the
+argument (port 1) of 'applySub' are given, the result is exposed.
+-}
+applyTo :: Name -> Name -> NetT Agent LambdaLabels Name
+applyTo fn arg = single (runSub applySub [2, 1] [fn, arg])
 
 {- | Composition demo: 'identity' glued into 'applySub's function
 port — the active net (λx.x)(arg) = res, built with the
