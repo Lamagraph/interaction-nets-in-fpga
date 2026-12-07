@@ -105,24 +105,30 @@ assemblerTests =
         compose [(0, 0)] oneCfg addCfg
           @?= Right
             ( Config
-                [TVar 4, TVar 5]
-                [(suc zero, TVar 6), (add (TVar 6) (TVar 4), TVar 5)]
+                [TVar 3, TVar 4]
+                [(suc zero, TVar 5), (add (TVar 5) (TVar 3), TVar 4)]
             )
     , testCase "compose glues two ones into an add (Peano two)" $
         do
-          let m1 =
-                Config [TVar 4, TVar 5] [(suc zero, TVar 6), (add (TVar 6) (TVar 4), TVar 5)]
-          freePorts m1
-            @?= [ (4, AtAgent (SomeAgent Add) (Aux 1))
-                , (5, AtAgent (SomeAgent Add) Principal)
-                ]
-          compose [(0, 4)] oneCfg m1
+          compose [(0, 2)] oneCfg addCfg
             @?= Right
               ( Config
-                  [TVar 8]
-                  [ (suc zero, TVar 10)
-                  , (suc zero, TVar 9)
-                  , (add (TVar 9) (TVar 10), TVar 8)
+                  [TVar 2, TVar 3]
+                  [(suc zero, TVar 5), (add (TVar 2) (TVar 3), TVar 5)]
+              )
+          let m1 =
+                Config [TVar 2, TVar 3] [(suc zero, TVar 5), (add (TVar 2) (TVar 3), TVar 5)]
+          freePorts m1
+            @?= [ (2, AtAgent (SomeAgent Add) (Aux 0))
+                , (3, AtAgent (SomeAgent Add) (Aux 1))
+                ]
+          compose [(0, 3)] oneCfg m1
+            @?= Right
+              ( Config
+                  [TVar 2]
+                  [ (suc zero, TVar 5)
+                  , (suc zero, TVar 4)
+                  , (add (TVar 2) (TVar 5), TVar 4)
                   ]
               )
     , testCase "compose solves name capture" $
@@ -149,10 +155,18 @@ assemblerTests =
         compose [] oneCfg addCfg
           @?= Right
             ( Config
-                [TVar 1, TVar 3, TVar 4, TVar 5]
-                [(suc zero, TVar 1), (add (TVar 3) (TVar 4), TVar 5)]
+                [TVar 1, TVar 2, TVar 3, TVar 4]
+                [(suc zero, TVar 1), (add (TVar 2) (TVar 3), TVar 4)]
             )
-    , testCase "compose rejects a shared port name in a disjoint union" $
+    , testCase "compose renames away shared port names in a disjoint union" $
         compose [] oneCfg oneCfg
-          @?= Left (InvalidGluedResult [TooManyOccurrences 0 4])
+          @?= Right
+            ( Config
+                [TVar 1, TVar 2]
+                [(suc zero, TVar 1), (suc zero, TVar 2)]
+            )
+    , testCase "compose reports an invalid operand in original names" $
+        do
+          let badB = Config [] [(add (TVar 0) (TVar 0), TVar 0)]
+          compose [] badB addCfg @?= Left (InvalidGluedResult [TooManyOccurrences 0 3])
     ]

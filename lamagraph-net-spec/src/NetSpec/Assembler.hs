@@ -19,10 +19,11 @@ an explicit map is no longer inconvenient once the ports are known
 (see "NetSpec.Validate" 'freeNames').
 
 Name capture is handled by 'instantiate': before gluing, both operands
-are renamed to fresh, mutually disjoint names, so a glued wire can never
-collide with an internal wire of either operand. All name allocation is
-deterministic (fresh names are derived from the maximum name present),
-so the whole module is pure.
+are renamed to fresh names, the second operand starting beyond the
+first's fresh range, so the operands' name spaces are disjoint and a
+glued wire can never collide with an internal wire of either operand.
+All name allocation is deterministic (fresh names are derived from the
+maximum name present), so the whole module is pure.
 -}
 module NetSpec.Assembler (
   PortKind (..),
@@ -104,19 +105,26 @@ Fresh names are allocated deterministically: if the configuration's
 names are @n₁ < … < nₖ@ and @m@ is the largest (0 for a configuration
 with no names), then @nᵢ@ is mapped to @m + i@. The assignment is
 order-preserving, and the fresh names never collide with the old ones.
-
-Renaming both operands of a composition to fresh names makes their name
-spaces disjoint, which is what keeps gluing from capturing internal
-wires (see 'compose').
 -}
 instantiate :: Config f l -> (Config f l, Map Name Name)
-instantiate cfg = (renameConfig subst cfg, renameMap)
+instantiate cfg = instantiateFrom (m + 1) cfg
+ where
+  m = maximum (concatMap namesInTerm (allTerms cfg) ++ [0])
+
+{- | Rename every name of a configuration to fresh names starting at
+@start@ (assigned in ascending order of the old names), returning the
+renamed configuration and the old-to-new name map. 'instantiate' is
+this with @start@ just beyond the configuration's largest name.
+
+'compose' instantiates the second operand with a @start@ just beyond
+the first operand's fresh range, which is what keeps the two operands'
+name spaces disjoint and gluing capture-safe (see 'compose').
+-}
+instantiateFrom :: Name -> Config f l -> (Config f l, Map Name Name)
+instantiateFrom start cfg = (renameConfig subst cfg, renameMap)
  where
   allNames = nub (sort (concatMap namesInTerm (allTerms cfg)))
-  m = case allNames of
-    [] -> 0
-    ns -> maximum ns
-  renameMap = Map.fromList [(n, m + i) | (i, n) <- zip [1 ..] allNames]
+  renameMap = Map.fromList [(n, start + i - 1) | (i, n) <- zip [1 ..] allNames]
   subst n = fromMaybe n (Map.lookup n renameMap)
 
 {- | All terms of a configuration: the interface terms plus both sides
@@ -171,14 +179,16 @@ connectable port of its configuration yields 'UnknownPort', and a name
 mapped to two partners on the same side yields 'DuplicateBinding'.
 
 Gluing is capture-safe: both operands are first renamed to fresh names
-by 'instantiate', and each glued wire gets a fresh name beyond all of
-them, so a glued wire can never collide with an internal wire of either
-operand. The glued configuration is always re-validated; if it fails
-(e.g. because an operand was already invalid), the errors are reported
-with the operands' original names via 'InvalidGluedResult'.
+by 'instantiate', the second starting beyond the first's fresh range,
+and each glued wire gets a fresh name beyond all of them, so a glued
+wire can never collide with an internal wire of either operand. The
+glued configuration is always re-validated; if it fails (e.g. because an
+operand was already invalid), the errors are reported with the operands'
+original names via 'InvalidGluedResult'.
 
-An empty map is the disjoint union of the two configurations; it
-succeeds only when the two operands share no names at all.
+An empty map is the disjoint union of the two configurations; operand
+names are local, so names shared between the operands are renamed away
+and never conflict.
 
 Positional composition (pair the i-th free port with the i-th) is
 deliberately not offered: it is ambiguous whenever the two
@@ -191,7 +201,8 @@ compose sigma cfgA cfgB =
     Left err -> Left err
     Right () ->
       let (cfgA', mA) = instantiate cfgA
-          (cfgB', mB) = instantiate cfgB
+          maxA' = maximum (concatMap namesInTerm (allTerms cfgA') ++ [0])
+          (cfgB', mB) = instantiateFrom (maxA' + 1) cfgB
           m = maximum (concatMap namesInTerm (allTerms cfgA' ++ allTerms cfgB') ++ [0])
           cfgA'' = foldr (\(k, (i, _)) cfg -> glueOne (freshOf mA i) (m + 1 + k) cfg) cfgA' (zip [0 ..] sigma)
           cfgB'' = foldr (\(k, (_, j)) cfg -> glueOne (freshOf mB j) (m + 1 + k) cfg) cfgB' (zip [0 ..] sigma)
