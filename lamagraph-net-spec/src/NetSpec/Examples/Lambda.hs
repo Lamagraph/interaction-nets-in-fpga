@@ -26,12 +26,13 @@ per the core beta rule (and the compiler's @lLambdaRule@):
   wire, the two auxiliary ports are the copies.
 
 The subprograms ('identity', 'applySub') are the building blocks for
-composition with the "NetSpec.Build" builder ('identityP', 'applyP',
-and 'applyTo' are the corresponding actions); 'selfApplyIdentity' and
+composition with the "NetSpec.Build" builder; 'selfApplyIdentity' and
 'composedSelfApplyIdentity' demonstrate the intended usage as
-do-blocks. The builder's 'build' unwraps the error with an explicit
-message: the compositions are statically valid, so the failure branch
-is unreachable.
+wiring-style do-blocks ('newNode' to instantiate a subprogram,
+'connect' to merge two wires, 'interface' to declare the open ports).
+The builder's 'build' unwraps the error with an explicit message: the
+compositions are statically valid, so the failure branch is
+unreachable.
 
 Both example modules ("NetSpec.Examples.Peano" and
 "NetSpec.Examples.Lambda") export an @Agent@ singleton GADT under the
@@ -52,17 +53,14 @@ module NetSpec.Examples.Lambda (
   erasedApplication,
   selfApply,
   applySub,
-  identityP,
-  applyP,
-  applyTo,
   composedSelfApplyIdentity,
 ) where
 
 import Clash.Prelude (Vec (Nil, (:>)))
 import NetSpec.Agents (AgentLabel (..))
 import NetSpec.Agents.TH (declareAgentDocs, declareAgents)
-import NetSpec.Build (NetT, build, runSub, single)
-import NetSpec.Config (Config (..), Name, Term (..))
+import NetSpec.Build (build, connect, interface, newNode)
+import NetSpec.Config (Config (..), Term (..))
 import Prelude
 
 $( declareAgents
@@ -113,9 +111,12 @@ of 'identity' are glued into the function and argument ports of
 -}
 selfApplyIdentity :: Config Agent LambdaLabels
 selfApplyIdentity = build $ do
-  fn <- identityP
-  arg <- identityP
-  applyTo fn arg
+  [fnId] <- newNode identity
+  [argId] <- newNode identity
+  [res, arg, fn] <- newNode applySub
+  connect fn fnId
+  connect arg argId
+  interface [res]
 
 -- | (λx.x) applied to the erasing term: (λx.x)⊥ = ⊥. Closed.
 erasedApplication :: Config Agent LambdaLabels
@@ -136,31 +137,13 @@ port 1 as the argument, and port 2 as the function:
 applySub :: Config Agent LambdaLabels
 applySub = Config [TVar 0, TVar 1, TVar 2] [(apply (TVar 0) (TVar 1), TVar 2)]
 
--- | 'identity' as a builder action: the result is exposed.
-identityP :: NetT Agent LambdaLabels Name
-identityP = single (runSub identity [] [])
-
-{- | 'applySub' as a builder action: the function is given (port 2 of
-'applySub'), the result and the argument are exposed.
--}
-applyP :: Name -> NetT Agent LambdaLabels (Name, Name)
-applyP fn = do
-  ports <- runSub applySub [2] [fn]
-  case ports of
-    [res, arg] -> pure (res, arg)
-    _ -> error "NetSpec.Examples.Lambda: applyP: expected exactly two ports"
-
-{- | 'applySub' as a builder action: both the function (port 2) and the
-argument (port 1) of 'applySub' are given, the result is exposed.
--}
-applyTo :: Name -> Name -> NetT Agent LambdaLabels Name
-applyTo fn arg = single (runSub applySub [2, 1] [fn, arg])
-
 {- | Composition demo: 'identity' glued into 'applySub's function
 port — the active net (λx.x)(arg) = res, built with the
 "NetSpec.Build" builder. Exposes the result and the argument.
 -}
 composedSelfApplyIdentity :: Config Agent LambdaLabels
 composedSelfApplyIdentity = build $ do
-  fn <- identityP
-  applyP fn
+  [fnId] <- newNode identity
+  [res, arg, fn] <- newNode applySub
+  connect fn fnId
+  interface [res, arg]
