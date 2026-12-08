@@ -15,11 +15,10 @@ import NetSpec.Examples.Peano (
   Agent (..),
   PeanoLabels,
   add,
-  addP,
   addSub,
-  oneP,
   oneSub,
   succ,
+  two,
   zero,
  )
 import NetSpec.Validate (freeNames, validate)
@@ -39,27 +38,17 @@ buildTests =
   testGroup
     "NetSpec.Build"
     [ testCase "building the same net twice gives the same configuration" $
-        do
-          let two = build $ do
-                a <- oneP
-                b <- oneP
-                addP a b
-          two
-            @?= Config
-              [TVar 3]
-              [ (succ zero, TVar 6)
-              , (succ zero, TVar 7)
-              , (add (TVar 3) (TVar 7), TVar 6)
-              ]
+        two
+          @?= Config
+            [TVar 3]
+            [ (succ zero, TVar 5)
+            , (succ zero, TVar 4)
+            , (add (TVar 3) (TVar 4), TVar 5)
+            ]
     , testCase "unglued ports stay in the interface, glued wires leave it" $
-        do
-          let two = build $ do
-                a <- oneP
-                b <- oneP
-                addP a b
-          freeNames two @?= [3]
+        freeNames two @?= [3]
     , testCase "a subprogram's names are renamed away from the accumulator's" $
-        buildEither (do a <- oneP; b <- oneP; pure (a, b))
+        buildEither (do [a] <- newNode oneSub; [b] <- newNode oneSub; pure (a, b))
           @?= Right
             ( Config
                 [TVar 1, TVar 2]
@@ -67,7 +56,7 @@ buildTests =
             , (1, 2)
             )
     , testCase "runSub returns the remaining ports in the subprogram's interface order" $
-        buildEither (do a <- oneP; _ <- oneP; runSub addSub [2] [a])
+        buildEither (do [a] <- newNode oneSub; _ <- newNode oneSub; runSub addSub [2] [a])
           @?= Right
             ( Config
                 [TVar 2, TVar 3, TVar 4]
@@ -95,14 +84,9 @@ buildTests =
           buildEither s2 @?= Left (BadPortCount 1 2)
           buildEither s1 @?= Right (Config [] [], 7)
     , testCase "every built net validates" $
-        do
-          let two = build $ do
-                a <- oneP
-                b <- oneP
-                addP a b
-          case validate two of
-            Right _ -> return ()
-            Left errs -> assertBool ("validation failed: " ++ show errs) False
+        case validate two of
+          Right _ -> return ()
+          Left errs -> assertBool ("validation failed: " ++ show errs) False
     , testCase "newNode returns the subprogram's ports in interface order" $
         buildEither (newNode addSub)
           @?= Right (Config [TVar 1, TVar 2, TVar 3] [(add (TVar 1) (TVar 2), TVar 3)], [1, 2, 3])

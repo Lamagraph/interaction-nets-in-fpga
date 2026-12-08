@@ -32,15 +32,15 @@ peanoExampleTests =
     , testCase "onePlusZero exposes the second summand" $
         freeNames onePlusZero @?= [1]
     , testCase "runningExample exposes the result" $
-        freeNames runningExample @?= [15]
+        freeNames runningExample @?= [11]
     , testCase "two is 1 + 1 with a single result port" $
         do
           two
             @?= Config
               [TVar 3]
-              [ (succ zero, TVar 6)
-              , (succ zero, TVar 7)
-              , (add (TVar 3) (TVar 7), TVar 6)
+              [ (succ zero, TVar 5)
+              , (succ zero, TVar 4)
+              , (add (TVar 3) (TVar 4), TVar 5)
               ]
           freePorts two @?= [(3, AtAgent (SomeAgent Add) (Aux 0))]
     ]

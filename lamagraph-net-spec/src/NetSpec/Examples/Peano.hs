@@ -21,10 +21,11 @@ Fernández–Mackie Ex. 2 (and the compiler's @peanoRule@):
   summand — an equation @Add(r, s) = t@ reads as @t + s = r@.
 
 The subprograms ('oneSub', 'zeroSub', 'addSub') are the building
-blocks for composition with the "NetSpec.Build" builder ('oneP',
-'zeroP', and 'addP' are the corresponding actions); 'two' and
-'runningExample' demonstrate the intended usage as do-blocks. The
-builder's 'build' unwraps the error with an explicit message: the
+blocks for composition with the "NetSpec.Build" builder; 'plusOne',
+'two', and 'runningExample' demonstrate the intended usage as
+wiring-style do-blocks ('newNode' to instantiate a subprogram,
+'connect' to merge two wires, 'interface' to declare the open ports).
+The builder's 'build' unwraps the error with an explicit message: the
 compositions are statically valid, so the failure branch is
 unreachable.
 
@@ -45,9 +46,6 @@ module NetSpec.Examples.Peano (
   oneSub,
   zeroSub,
   addSub,
-  oneP,
-  zeroP,
-  addP,
   plusOne,
   onePlusZero,
   runningExample,
@@ -57,8 +55,8 @@ module NetSpec.Examples.Peano (
 import Clash.Prelude (Vec (Nil, (:>)))
 import NetSpec.Agents (AgentLabel (..))
 import NetSpec.Agents.TH (declareAgentDocs, declareAgents)
-import NetSpec.Build (NetT, build, runSub, single)
-import NetSpec.Config (Config (..), Name, Term (..))
+import NetSpec.Build (build, connect, interface, newNode)
+import NetSpec.Config (Config (..), Term (..))
 
 -- Hide Prelude.succ: GHC reports the local 'succ' and Prelude.succ as
 -- ambiguous (a local definition does not shadow the import).
@@ -113,26 +111,17 @@ result, port 1 as the second summand, and port 2 as the first summand:
 addSub :: Config Agent PeanoLabels
 addSub = Config [TVar 0, TVar 1, TVar 2] [(add (TVar 0) (TVar 1), TVar 2)]
 
--- | 'oneSub' as a builder action: the result is exposed.
-oneP :: NetT Agent PeanoLabels Name
-oneP = single (runSub oneSub [] [])
-
--- | 'zeroSub' as a builder action: the result is exposed.
-zeroP :: NetT Agent PeanoLabels Name
-zeroP = single (runSub zeroSub [] [])
-
-{- | 'addSub' as a builder action: both summands are given (ports 2
-and 1 of 'addSub'), the result is exposed.
--}
-addP :: Name -> Name -> NetT Agent PeanoLabels Name
-addP first second = single (runSub addSub [2, 1] [first, second])
-
-{- | Ported from @peanoNet1@ in "Lamagraph.Compiler.Nets.Examples":
-@1 + x = y@, exposing the result (port 1) and the second summand
-(port 2).
+{- | @1 + x = y@, built by composing 'oneSub' and 'addSub': the constant
+1 is wired into the first-summand port of the addition, leaving the
+result and the second summand open. The same net as @peanoNet1@ in
+"Lamagraph.Compiler.Nets.Examples".
 -}
 plusOne :: Config Agent PeanoLabels
-plusOne = Config [TVar 1, TVar 2] [(one, add (TVar 1) (TVar 2))]
+plusOne = build $ do
+  [res, second, first] <- newNode addSub
+  [o] <- newNode oneSub
+  connect first o
+  interface [res, second]
 
 {- | Ported from @peanoNet2@ in "Lamagraph.Compiler.Nets.Examples":
 @1 + x = 0@, exposing the second summand (port 1).
@@ -147,13 +136,20 @@ outer addition, so the net computes @r = 3@. Exposes the result.
 -}
 runningExample :: Config Agent PeanoLabels
 runningExample = build $ do
-  a1 <- oneP
-  a2 <- oneP
-  b1 <- oneP
-  b2 <- zeroP
-  a <- addP a1 a2
-  b <- addP b1 b2
-  addP a b
+  [a1] <- newNode oneSub
+  [a2] <- newNode oneSub
+  [b1] <- newNode oneSub
+  [b2] <- newNode zeroSub
+  [a, aSecond, aFirst] <- newNode addSub
+  connect aFirst a1
+  connect aSecond a2
+  [b, bSecond, bFirst] <- newNode addSub
+  connect bFirst b1
+  connect bSecond b2
+  [r, rSecond, rFirst] <- newNode addSub
+  connect rFirst a
+  connect rSecond b
+  interface [r]
 
 {- | 2 = 1 + 1, built with the "NetSpec.Build" builder: two copies of
 'oneSub' are glued into the two summand ports of 'addSub', and the
@@ -161,6 +157,9 @@ result port is exposed.
 -}
 two :: Config Agent PeanoLabels
 two = build $ do
-  a <- oneP
-  b <- oneP
-  addP a b
+  [a] <- newNode oneSub
+  [b] <- newNode oneSub
+  [res, second, first] <- newNode addSub
+  connect first a
+  connect second b
+  interface [res]
