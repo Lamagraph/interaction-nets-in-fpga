@@ -21,7 +21,7 @@ into an accumulator, preserving the accumulator's names, so that
 successive compositions compose against a stable frame of reference
 (this is what "NetSpec.Build" relies on). 'connectWires' merges two free
 wires of a single configuration into one internal wire (the low-level
-operation behind "NetSpec.Build" 'connect').
+operation behind 'NetSpec.Build.connect').
 
 Name capture is handled by 'instantiate': before gluing, both operands
 are renamed to fresh names, the second operand starting beyond the
@@ -279,7 +279,7 @@ Both operands must be distinct connectable ports (names occurring
 exactly once in the body): a self-connection yields 'ConnectSelf', and a
 non-connectable operand yields 'ConnectNotFree'. The merged
 configuration is re-validated ('ConnectInvalid'). This is the low-level
-operation behind "NetSpec.Build" 'connect'.
+operation behind 'NetSpec.Build.connect'.
 -}
 connectWires :: Name -> Name -> Config f l -> Either ConnectError (Config f l)
 connectWires p w cfg

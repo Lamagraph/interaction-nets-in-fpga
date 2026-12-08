@@ -4,11 +4,7 @@ Description : Unit tests: the do-notation builder in "NetSpec.Build"
 -}
 module Tests.NetSpec.Build (buildTests) where
 
-import NetSpec.Assembler (
-  ComposeError (DuplicateBinding, UnknownPort),
-  ConnectError (ConnectNotFree, ConnectSelf),
-  Side (LeftConfig),
- )
+import NetSpec.Assembler (ConnectError (ConnectNotFree, ConnectSelf))
 import NetSpec.Build
 import NetSpec.Config (Config (..), Name, Term (..))
 import NetSpec.Examples.Peano (
@@ -48,48 +44,24 @@ buildTests =
     , testCase "unglued ports stay in the interface, glued wires leave it" $
         freeNames two @?= [3]
     , testCase "a subprogram's names are renamed away from the accumulator's" $
-        buildEither (do [a] <- newNode oneSub; [b] <- newNode oneSub; pure (a, b))
+        buildEither (do [a] <- newNode oneSub; [b] <- newNode oneSub; interface [a, b]; pure (a, b))
           @?= Right
             ( Config
                 [TVar 1, TVar 2]
                 [(succ zero, TVar 1), (succ zero, TVar 2)]
             , (1, 2)
             )
-    , testCase "runSub returns the remaining ports in the subprogram's interface order" $
-        buildEither (do [a] <- newNode oneSub; _ <- newNode oneSub; runSub addSub [2] [a])
-          @?= Right
-            ( Config
-                [TVar 2, TVar 3, TVar 4]
-                [ (succ zero, TVar 6)
-                , (succ zero, TVar 2)
-                , (add (TVar 3) (TVar 4), TVar 6)
-                ]
-            , [3, 4]
-            )
-    , testCase "runSub reports a port/wire length mismatch" $
-        buildEither (runSub oneSub [0] []) @?= Left (BadPortCount 1 0)
-    , testCase "runSub reports an unknown port" $
-        buildEither (runSub oneSub [99] [0]) @?= Left (ComposeFailed (UnknownPort LeftConfig 99))
-    , testCase "runSub reports a duplicate binding" $
-        buildEither (runSub addSub [2, 2] [1, 2]) @?= Left (ComposeFailed (DuplicateBinding LeftConfig 2))
-    , testCase "single expects exactly one port" $
-        do
-          let s0 :: NetT Agent PeanoLabels Name
-              s0 = single (pure [])
-              s2 :: NetT Agent PeanoLabels Name
-              s2 = single (pure [1, 2])
-              s1 :: NetT Agent PeanoLabels Name
-              s1 = single (pure [7])
-          buildEither s0 @?= Left (BadPortCount 1 0)
-          buildEither s2 @?= Left (BadPortCount 1 2)
-          buildEither s1 @?= Right (Config [] [], 7)
     , testCase "every built net validates" $
         case validate two of
           Right _ -> return ()
           Left errs -> assertBool ("validation failed: " ++ show errs) False
     , testCase "newNode returns the subprogram's ports in interface order" $
-        buildEither (newNode addSub)
+        buildEither (do [r, s, f] <- newNode addSub; interface [r, s, f]; pure [r, s, f])
           @?= Right (Config [TVar 1, TVar 2, TVar 3] [(add (TVar 1) (TVar 2), TVar 3)], [1, 2, 3])
+    , testCase "build fails if the interface is not declared" $
+        case (buildEither (newNode addSub) :: Either BuildError (Config Agent PeanoLabels, [Name])) of
+          Left InterfaceNotDeclared -> return ()
+          other -> assertBool ("expected InterfaceNotDeclared, got " ++ show other) False
     , testCase "interface sets the declared port order" $
         buildEither (do [r, s, f] <- newNode addSub; interface [f, r, s]; pure [f, r, s])
           @?= Right (Config [TVar 3, TVar 1, TVar 2] [(add (TVar 1) (TVar 2), TVar 3)], [3, 1, 2])
