@@ -18,8 +18,6 @@ import Test.Tasty.HUnit
 -- as ambiguous.
 import Prelude hiding (succ)
 
-type T = Term Agent PeanoLabels
-
 assemblerTests :: TestTree
 assemblerTests =
   testGroup

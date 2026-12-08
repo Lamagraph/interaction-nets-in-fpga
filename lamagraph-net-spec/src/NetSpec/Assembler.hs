@@ -19,7 +19,9 @@ an explicit map is no longer inconvenient once the ports are known
 (see "NetSpec.Validate" freeNames). 'composeInto' glues a subprogram
 into an accumulator, preserving the accumulator's names, so that
 successive compositions compose against a stable frame of reference
-(this is what "NetSpec.Build" relies on).
+(this is what "NetSpec.Build" relies on). 'connectWires' merges two free
+wires of a single configuration into one internal wire (the low-level
+operation behind "NetSpec.Build" 'connect').
 
 Name capture is handled by 'instantiate': before gluing, both operands
 are renamed to fresh names, the second operand starting beyond the
@@ -33,8 +35,10 @@ module NetSpec.Assembler (
   PortSite (..),
   Side (..),
   ComposeError (..),
+  ConnectError (..),
   compose,
   composeInto,
+  connectWires,
   freePorts,
   instantiate,
 ) where
@@ -43,7 +47,7 @@ import Clash.Prelude (Type, toList)
 import Data.List (nub, sort, sortOn)
 import Data.Map (Map)
 import qualified Data.Map as Map
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, listToMaybe)
 import Data.Set (Set)
 import qualified Data.Set as Set
 import NetSpec.Config (
@@ -100,6 +104,18 @@ data ComposeError
     DuplicateBinding Side Name
   | -- | The glued configuration failed structural validation.
     InvalidGluedResult [ValidationError]
+  deriving (Show, Eq)
+
+-- | A failure of 'connectWires'.
+data ConnectError
+  = -- | A wire is connected to itself.
+    ConnectSelf Name
+  | {- | A wire to connect is not a connectable (free) port of the
+    configuration.
+    -}
+    ConnectNotFree Name
+  | -- | The merged configuration failed structural validation.
+    ConnectInvalid [ValidationError]
   deriving (Show, Eq)
 
 {- | Rename every name of a configuration to a fresh one, returning the
@@ -256,6 +272,29 @@ composeInto sigma sub acc =
        in case validate merged of
             Right _ -> Right merged
             Left errs -> Left (InvalidGluedResult (translateErrors mSub Map.empty errs))
+
+{- | Merge two free wires of a configuration into one internal wire.
+
+Both operands must be distinct connectable ports (names occurring
+exactly once in the body): a self-connection yields 'ConnectSelf', and a
+non-connectable operand yields 'ConnectNotFree'. The merged
+configuration is re-validated ('ConnectInvalid'). This is the low-level
+operation behind "NetSpec.Build" 'connect'.
+-}
+connectWires :: Name -> Name -> Config f l -> Either ConnectError (Config f l)
+connectWires p w cfg
+  | p == w = Left (ConnectSelf p)
+  | otherwise =
+      case firstNotFree of
+        Just n -> Left (ConnectNotFree n)
+        Nothing ->
+          let merged = glueOne w p cfg
+           in case validate merged of
+                Right _ -> Right merged
+                Left errs -> Left (ConnectInvalid errs)
+ where
+  free = connectable cfg
+  firstNotFree = listToMaybe [n | n <- [p, w], not (n `Set.member` free)]
 
 {- | Check the name map: no name mapped twice on the same side, and
 every mapped name connectable in its configuration. Reports the
