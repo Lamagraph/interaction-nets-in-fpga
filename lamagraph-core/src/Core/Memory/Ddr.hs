@@ -118,7 +118,11 @@ initializedDdrMemory ::
   Signal dom (ToMem (Index n) cell) ->
   Signal dom Bool ->
   Signal dom DdrAxiIn ->
-  (Signal dom (FromMem cell), Signal dom DdrAxiOut, Signal dom Bool)
+  ( Signal dom (FromMem cell)
+  , Signal dom DdrAxiOut
+  , Signal dom Bool
+  , Signal dom Bool
+  )
 initializedDdrMemory initial client calibrated axi =
   initializedMemoryWith initial (\request -> ddrMemory request calibrated axi) client
 
@@ -129,11 +133,15 @@ initializedMemoryWith ::
     (Signal dom (FromMem cell), Signal dom DdrAxiOut, Signal dom Bool)
   ) ->
   Signal dom (ToMem (Index entries) cell) ->
-  (Signal dom (FromMem cell), Signal dom DdrAxiOut, Signal dom Bool)
+  ( Signal dom (FromMem cell)
+  , Signal dom DdrAxiOut
+  , Signal dom Bool
+  , Signal dom Bool
+  )
 initializedMemoryWith initial backend client =
-  (mux memoryFailed (pure (FromMem False Nothing)) response, axiOut, memoryFailed)
+  (mux memoryFailed (pure (FromMem False Nothing)) response, axiOut, memoryFailed, initialized)
  where
-  (request, response) = initializeMemory initial client memory
+  (request, response, initialized) = initializeMemory initial client memory
   stopped = register False memoryFailed
   (memory, axiOut, memoryFailed) =
     backend (mux stopped (pure (ToMem Nothing)) request)
@@ -278,6 +286,10 @@ initializedDdrLineMemory ::
   Signal dom (ToMem (Index lines) (Vec n cell)) ->
   Signal dom Bool ->
   Signal dom DdrAxiIn ->
-  (Signal dom (FromMem (Vec n cell)), Signal dom DdrAxiOut, Signal dom Bool)
+  ( Signal dom (FromMem (Vec n cell))
+  , Signal dom DdrAxiOut
+  , Signal dom Bool
+  , Signal dom Bool
+  )
 initializedDdrLineMemory size initial client calibrated axi =
   initializedMemoryWith initial (\request -> ddrLineMemory size request calibrated axi) client

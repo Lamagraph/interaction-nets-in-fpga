@@ -66,7 +66,7 @@ dumpStep state (start, consumed, memory) = case state of
     _ -> (state, quiet)
   DumpSend address cell ->
     (if consumed then advance address else state, (ToMem Nothing, Just cell))
-  DumpFinished -> (DumpFinished, quiet)
+  DumpFinished -> (if start then DumpRequest 0 else DumpFinished, quiet)
  where
   quiet = (ToMem Nothing, Nothing)
   advance address

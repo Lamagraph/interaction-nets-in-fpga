@@ -16,14 +16,20 @@ initializeMemory ::
   Vec n cell ->
   Signal dom (ToMem (Index n) cell) ->
   Signal dom (FromMem cell) ->
-  (Signal dom (ToMem (Index n) cell), Signal dom (FromMem cell))
+  ( Signal dom (ToMem (Index n) cell)
+  , Signal dom (FromMem cell)
+  , Signal dom Bool
+  )
 initializeMemory initial client memory =
-  unbundle (maskReset <$> resetting <*> output)
+  unbundle (maskReset <$> resetting <*> output <*> initialized)
  where
   resetting = unsafeToActiveHigh hasReset
   state = register (Prefetch 0) (advance <$> state <*> memory)
   initialCell = rom initial (bitCoerce . readAddress <$> state)
   output = route <$> state <*> initialCell <*> client <*> memory
+  initialized = isInitialized <$> state
+  isInitialized Initialized = True
+  isInitialized _ = False
 
   advance current downstream = case current of
     Prefetch address -> WriteRequest address
@@ -50,5 +56,5 @@ initializeMemory initial client memory =
 
   busy = FromMem False Nothing
   quiet = (ToMem Nothing, busy)
-  maskReset True _ = quiet
-  maskReset False result = result
+  maskReset True _ _ = (ToMem Nothing, busy, False)
+  maskReset False (request, response) complete = (request, response, complete)

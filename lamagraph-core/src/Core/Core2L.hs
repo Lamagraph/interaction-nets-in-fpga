@@ -23,10 +23,12 @@ createDomain
 topEntity ::
   "clk" ::: Clock Dom ->
   "rstn" ::: Reset Dom ->
+  "btnn" ::: Signal Dom Bit ->
   "ddr_dq" ::: BiSignalIn 'Floating DdrMemDom 32 ->
   "ddr_dqs" ::: BiSignalIn 'Floating DdrMemDom 4 ->
   "ddr_dqs_n" ::: BiSignalIn 'Floating DdrMemDom 4 ->
   ( "res_tx" ::: Signal DdrUiDom Bit
+  , "led" ::: Signal DdrUiDom (BitVector 4)
   , "ddr_addr" ::: Signal DdrMemDom (BitVector 15)
   , "ddr_ba" ::: Signal DdrMemDom (BitVector 3)
   , "ddr_cs_n" ::: Signal DdrMemDom Bit
@@ -43,8 +45,9 @@ topEntity ::
   , BiSignalOut 'Floating DdrMemDom 4
   , BiSignalOut 'Floating DdrMemDom 4
   )
-topEntity clk rst dq dqs dqsN =
+topEntity clk rst btn dq dqs dqsN =
   ( tx
+  , led
   , ddrAddr <$> pins
   , ddrBa <$> pins
   , ddrCsN <$> pins
@@ -73,15 +76,28 @@ topEntity clk rst dq dqs dqsN =
       unsafeFromActiveHigh $
         (ddrReset <$> status) .||. unsafeSynchronizer clk uiClk externalReset
 
-  (root, tx, axiOut, memoryFailed, stats) =
+  (root, tx, done, axiOut, memoryFailed, stats, initialized) =
     exposeClockResetEnable
       ( logicBoardCachedDdr @PortsNumber @NodesNumber @EdgesNumber @AgentType
           initialIdApplyToIdNode
           0
           initialIdApplyToIdMM
+          press
           calibrated
           axiIn
       )
+      uiClk
+      uiReset
+      enableGen
+  press =
+    exposeClockResetEnable
+      (buttonPress (unsafeSynchronizer clk uiClk btn))
+      uiClk
+      uiReset
+      enableGen
+  led =
+    exposeClockResetEnable
+      (ledsBoard calibrated initialized done)
       uiClk
       uiReset
       enableGen

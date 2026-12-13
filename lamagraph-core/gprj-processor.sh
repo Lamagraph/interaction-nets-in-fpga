@@ -2,11 +2,10 @@
 # =============================================================================
 # Clash -> IP cores -> Gowin project -> place & route -> flash.
 #
-#   -m, --mode MODE    all (default), create, pnr, or update
+#   -m, --mode MODE    all (default), create, update, or load
 #   --ddr3             generate the DDR3 controller and PLL; selects Core.Core2L
 #   --pcie             generate SerDes and the PCIe SGDMA
 #   --uart             generate the UART master
-#   -g, --get_uart_out capture UART output afterwards; implies --uart
 #
 # Modules:
 #   Core.Core          uncached BRAM top; no --ddr3
@@ -15,11 +14,11 @@
 # Modes:
 #   update  regenerate the Clash HDL only
 #   create  generate the HDL and IPs and create the project (no PnR)
-#   pnr     run PnR and flash an existing project
-#   all     create, then PnR and flash
+#   load    flash an existing project and capture UART output
+#   all     create, then PnR, flash and capture UART output
 #
 # Usage:
-#   GOWIN_IDE=/path/to/Gowin_EDA/IDE ./gprj-processor.sh [-h] [-m MODE] [-g]
+#   GOWIN_IDE=/path/to/Gowin_EDA/IDE ./gprj-processor.sh [-h] [-m MODE]
 #       [--ddr3] [--pcie] [--uart] <clash-module> <board> <project>
 # =============================================================================
 set -euo pipefail
@@ -31,9 +30,8 @@ mode="all"
 ddr3="false"
 pcie="false"
 uart="false"
-getOut="false"
 
-if ! OPTIONS=$(getopt -o hm:g -l help,mode:,ddr3,pcie,uart,get_uart_out -n "$0" -- "$@"); then
+if ! OPTIONS=$(getopt -o hm: -l help,mode:,ddr3,pcie,uart -n "$0" -- "$@"); then
     usage
     exit 2
 fi
@@ -44,12 +42,12 @@ while true; do
     case "$1" in
     -m | --mode)
         case "$2" in
-        all | create | pnr | update)
+        all | create | load | update)
             mode="$2"
             shift 2
             ;;
         *)
-            echo "error: wrong mode '$2' (all, create, pnr or update)" >&2
+            echo "error: wrong mode '$2' (all, create, load or update)" >&2
             exit 2
             ;;
         esac
@@ -64,11 +62,6 @@ while true; do
         ;;
     --uart)
         uart="true"
-        shift
-        ;;
-    -g | --get_uart_out)
-        uart="true"
-        getOut="true"
         shift
         ;;
     -h | --help)
@@ -183,6 +176,12 @@ gen_ips() {
     fi
 }
 
+capture_uart() {
+    # timeout 10 minicom -D /dev/ttyUSB0 -H --baud 9600 -C uart_data_"$(date +%Y-%m-%d_%H:%M)"
+    # timeout 10 minicom -D /dev/cu.usbserial-20231025151 -H --baud 9600 -C uart_data_"$(date +%Y-%m-%d_%H:%M)"
+    timeout 10 minicom -D /dev/cu.usbserial-0001 -H --baud 9600 -C uart_data_"$(date +%Y-%m-%d_%H:%M)"
+}
+
 tcl_args=(-name "$gprjName" -board "$board" -module "$clashModule")
 [ "$ddr3" = "false" ] || tcl_args+=(-ddr3)
 [ "$pcie" = "false" ] || tcl_args+=(-pcie)
@@ -194,9 +193,9 @@ create)
     gen_ips
     run_gw_sh hdl/make-project.tcl "${tcl_args[@]}"
     ;;
-pnr)
-    run_gw_sh hdl/run-pnr.tcl "$gprjName"
+load)
     openFPGALoader "$gprjName"/impl/pnr/"$gprjName".fs
+    capture_uart
     ;;
 all)
     run_clash
@@ -204,9 +203,6 @@ all)
     run_gw_sh hdl/make-project.tcl "${tcl_args[@]}"
     run_gw_sh hdl/run-pnr.tcl "$gprjName"
     openFPGALoader "$gprjName"/impl/pnr/"$gprjName".fs
+    capture_uart
     ;;
 esac
-
-if [ "$getOut" = "true" ]; then
-    timeout 10 minicom -D /dev/ttyUSB0-H --baud 9600 -C uart_data_"$(date +%Y-%m-%d_%H:%M)"
-fi

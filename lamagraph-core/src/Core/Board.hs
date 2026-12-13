@@ -21,6 +21,8 @@ module Core.Board (
   logicBoardCachedBram,
   logicBoardDdr,
   logicBoardCachedDdr,
+  ledsBoard,
+  buttonPress,
 ) where
 
 import Clash.Prelude
@@ -57,7 +59,14 @@ type MemoryCell portsNumber agentType = Maybe (Node portsNumber agentType)
 type CacheLineSize = 4
 type CacheSlots = 4
 
--- | Backend-independent core, flush and UART dump composition.
+{- | Backend-independent core, flush and UART dump composition.
+
+The dump is started by a one-cycle request: automatically once @done@ and
+@dumpAllowed@ are both high (@autoDump@), or by a @press@ pulse. A press while
+@done@ is low or while the backend is still flushing is ignored. The dump then
+scans the memory once; a later press restarts it from the first cell. @press@
+must already be debounced and synchronized to @dom@ (see 'buttonPress').
+-}
 logicBoardWithMemory ::
   forall portsNumber nodesNumber edgesNumber agentType dom extra.
   (BoardConstraints portsNumber nodesNumber edgesNumber agentType dom) =>
@@ -65,11 +74,13 @@ logicBoardWithMemory ::
     Signal dom Bool ->
     (Signal dom (FromMem (MemoryCell portsNumber agentType)), Signal dom Bool, extra)
   ) ->
+  Bool ->
+  Signal dom Bool ->
   AddressNumber ->
   MemoryManager ->
-  (Signal dom AddressNumber, Signal dom Bit, extra)
-logicBoardWithMemory backend initialRootNodeAddress initialMemoryManager =
-  (_nextRootNodeAddress <$> o, tx, extra)
+  (Signal dom AddressNumber, Signal dom Bit, Signal dom Bool, extra)
+logicBoardWithMemory backend autoDump press initialRootNodeAddress initialMemoryManager =
+  (_nextRootNodeAddress <$> o, tx, done, extra)
  where
   o =
     mealyCore @portsNumber @nodesNumber @edgesNumber @agentType
@@ -78,28 +89,43 @@ logicBoardWithMemory backend initialRootNodeAddress initialMemoryManager =
       (CPUIn <$> memory)
   done = _done <$> o
   (memory, dumpAllowed, extra) = backend request done
-  dumpStart = done .&&. dumpAllowed
-  request = mux done (mux dumpStart dumpRequest (pure (ToMem Nothing))) (toMemoryAddress . _toMem <$> o)
-  (dumpRequest, nextLoadedNode) = dumpMemory dumpStart (fromEnable byteTransmitted) memory
+
+  trigger
+    | autoDump = (not <$> dumpEnabled) .||. press
+    | otherwise = press
+  dumpFire = done .&&. dumpAllowed .&&. trigger
+
+  dumpEnabled = register False (dumpEnabled .||. dumpFire)
+  request =
+    mux
+      done
+      (mux dumpEnabled dumpRequest (pure (ToMem Nothing)))
+      (toMemoryAddress . _toMem <$> o)
+  (dumpRequest, nextLoadedNode) = dumpMemory dumpFire (fromEnable byteTransmitted) memory
   (tx, byteTransmitted) = transmitNodeByUart nextLoadedNode
 
   toMemoryAddress (ToMem r) = ToMem (convert <$> r)
   convert (MemRead address) = MemRead (fromIntegral address)
   convert (MemWrite address cell) = MemWrite (fromIntegral address) cell
 
--- | A: original uncached BRAM composition; its public interface is unchanged.
+{- | A: original uncached BRAM composition. Dumps automatically on @done@ and
+can be re-triggered from the board button.
+-}
 logicBoard ::
   forall portsNumber nodesNumber edgesNumber agentType dom.
   (BoardConstraints portsNumber nodesNumber edgesNumber agentType dom) =>
   Vec CellsNumber (MemoryCell portsNumber agentType) ->
   AddressNumber ->
   MemoryManager ->
-  (Signal dom AddressNumber, Signal dom Bit)
-logicBoard initialNet initialRootNodeAddress initialMemoryManager = (root, tx)
+  Signal dom Bool ->
+  (Signal dom AddressNumber, Signal dom Bit, Signal dom Bool)
+logicBoard initialNet initialRootNodeAddress initialMemoryManager press = (root, tx, done)
  where
-  (root, tx, ()) =
+  (root, tx, done, ()) =
     logicBoardWithMemory @portsNumber @nodesNumber @edgesNumber @agentType
-      (\request done -> (blockRamMemory initialNet request, done, ()))
+      (\request doneSignal -> (blockRamMemory initialNet request, doneSignal, ()))
+      False
+      press
       initialRootNodeAddress
       initialMemoryManager
 
@@ -112,9 +138,19 @@ logicBoardCachedBram ::
   Vec CellsNumber (MemoryCell portsNumber agentType) ->
   AddressNumber ->
   MemoryManager ->
-  (Signal dom AddressNumber, Signal dom Bit, Signal dom CacheStats)
-logicBoardCachedBram initialNet =
-  logicBoardWithMemory @portsNumber @nodesNumber @edgesNumber @agentType backend
+  Signal dom Bool ->
+  ( Signal dom AddressNumber
+  , Signal dom Bit
+  , Signal dom Bool
+  , Signal dom CacheStats
+  )
+logicBoardCachedBram initialNet initialRootNodeAddress initialMemoryManager press =
+  logicBoardWithMemory @portsNumber @nodesNumber @edgesNumber @agentType
+    backend
+    False
+    press
+    initialRootNodeAddress
+    initialMemoryManager
  where
   backend request done = (memory, flushed, stats)
    where
@@ -122,7 +158,9 @@ logicBoardCachedBram initialNet =
       cacheMemory (SNat @CacheSlots) (SNat @CacheLineSize) request done lineMemory
     lineMemory = blockRamMemory (unconcat (SNat @CacheLineSize) initialNet) lineRequest
 
--- | C: ROM-initialized uncached DDR, with calibration and AXI in the UI domain.
+{- | C: ROM-initialized uncached DDR, with calibration and AXI in the UI domain.
+The dump is button-triggered only.
+-}
 logicBoardDdr ::
   forall portsNumber nodesNumber edgesNumber agentType dom.
   ( BoardConstraints portsNumber nodesNumber edgesNumber agentType dom
@@ -132,23 +170,31 @@ logicBoardDdr ::
   AddressNumber ->
   MemoryManager ->
   Signal dom Bool ->
+  Signal dom Bool ->
   Signal dom DdrAxiIn ->
-  (Signal dom AddressNumber, Signal dom Bit, Signal dom DdrAxiOut, Signal dom Bool)
-logicBoardDdr initialNet initialRootNodeAddress initialMemoryManager calibrated axi =
-  (root, tx, axiOut, memoryFailed)
+  ( Signal dom AddressNumber
+  , Signal dom Bit
+  , Signal dom Bool
+  , Signal dom DdrAxiOut
+  , Signal dom Bool
+  )
+logicBoardDdr initialNet initialRootNodeAddress initialMemoryManager press calibrated axi =
+  (root, tx, done, axiOut, memoryFailed)
  where
-  (root, tx, (axiOut, memoryFailed)) =
+  (root, tx, done, (axiOut, memoryFailed)) =
     logicBoardWithMemory @portsNumber @nodesNumber @edgesNumber @agentType
       backend
+      False
+      press
       initialRootNodeAddress
       initialMemoryManager
-  backend request done = (memory, done, (bus, failed))
+  backend request doneSignal = (memory, doneSignal, (bus, failed))
    where
-    (memory, bus, failed) = initializedDdrMemory initialNet request calibrated axi
+    (memory, bus, failed, _initialized) = initializedDdrMemory initialNet request calibrated axi
 
 {- | D: inferred-BSRAM write-back cache over ROM-initialized external DDR.
 The terminal CPU done level requests a one-shot flush. Dump reads then use the
-same cache port with done still high; dirty lines are already committed to DDR.
+same cache port after a button press; dirty lines are already committed to DDR.
 -}
 logicBoardCachedDdr ::
   forall portsNumber nodesNumber edgesNumber agentType dom.
@@ -159,33 +205,78 @@ logicBoardCachedDdr ::
   AddressNumber ->
   MemoryManager ->
   Signal dom Bool ->
+  Signal dom Bool ->
   Signal dom DdrAxiIn ->
   ( Signal dom AddressNumber
   , Signal dom Bit
+  , Signal dom Bool
   , Signal dom DdrAxiOut
   , Signal dom Bool
   , Signal dom CacheStats
+  , Signal dom Bool
   )
-logicBoardCachedDdr initialNet initialRootNodeAddress initialMemoryManager calibrated axi =
-  (root, tx, axiOut, memoryFailed, cacheStats)
+logicBoardCachedDdr initialNet initialRootNodeAddress initialMemoryManager press calibrated axi =
+  (root, tx, done, axiOut, memoryFailed, cacheStats, initialized)
  where
-  (root, tx, (axiOut, memoryFailed, cacheStats)) =
+  (root, tx, done, (axiOut, memoryFailed, cacheStats, initialized)) =
     logicBoardWithMemory @portsNumber @nodesNumber @edgesNumber @agentType
       backend
+      False
+      press
       initialRootNodeAddress
       initialMemoryManager
-  backend request done =
-    (mux failed (pure (FromMem False Nothing)) memory, flushed .&&. (not <$> failed), (bus, failed, stats))
+  backend request doneSignal =
+    ( mux failed (pure (FromMem False Nothing)) memory
+    , flushed .&&. (not <$> failed)
+    , (bus, failed, stats, initializedDdr)
+    )
    where
     (memory, lineRequest, flushed, stats) =
-      cacheMemory (SNat @CacheSlots) (SNat @CacheLineSize) request done lineMemory
-    (lineMemory, bus, failed) =
+      cacheMemory (SNat @CacheSlots) (SNat @CacheLineSize) request doneSignal lineMemory
+    (lineMemory, bus, failed, initializedDdr) =
       initializedDdrLineMemory
         (SNat @CacheLineSize)
         (unconcat (SNat @CacheLineSize) initialNet)
         lineRequest
         calibrated
         axi
+
+ledsBoard ::
+  forall dom.
+  (HiddenClockResetEnable dom) =>
+  Signal dom Bool ->
+  Signal dom Bool ->
+  Signal dom Bool ->
+  Signal dom (BitVector 4)
+ledsBoard calibrated initialized done =
+  pack
+    <$> bundle
+      ( (boolToBit <$> (not <$> done))
+          :> (boolToBit <$> (not <$> calibrated))
+          :> heartbeat
+          :> (boolToBit <$> initialized)
+          :> Nil
+      )
+ where
+  heartbeat = msb <$> counter
+  counter = register 0 (counter + 1) :: Signal dom (Unsigned 25)
+
+buttonPress ::
+  forall dom.
+  (HiddenClockResetEnable dom) =>
+  Signal dom Bit ->
+  Signal dom Bool
+buttonPress raw = pressed .&&. (not <$> register False pressed)
+ where
+  sync0 = register False (not <$> (bitToBool <$> raw))
+  sync1 = register False sync0
+  changed = sync1 ./=. stable
+  settled = (== maxBound) <$> settleCount
+  settleCount =
+    register 0 (mux changed (satSucc SatBound <$> settleCount) (pure 0)) ::
+      Signal dom (Unsigned 19)
+  stable = register False (mux (changed .&&. settled) sync1 stable)
+  pressed = stable
 
 createDomain vSystem{vName = "CustomDom", vPeriod = hzToPeriod 50e6, vResetPolarity = ActiveLow}
 
