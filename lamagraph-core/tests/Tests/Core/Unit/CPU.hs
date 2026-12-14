@@ -56,11 +56,13 @@ mealyCoreTestTemplate initNet initMemoryManager expectedAnswer cycleCount rootNo
     sampleN
       cycleCount
       ( bundle $
-          fst $
-            (logicBoard @portsNumber @nodesNumber @edgesNumber @agentType @System)
-              initNet
-              rootNodeAddress
-              initMemoryManager
+          let (root, _, _) =
+                (logicBoard @portsNumber @nodesNumber @edgesNumber @agentType @System)
+                  initNet
+                  rootNodeAddress
+                  initMemoryManager
+                  (pure False)
+           in root
       )
   answersAreEqual = P.all (`elem` systemActualAnswer) expectedAnswer
 

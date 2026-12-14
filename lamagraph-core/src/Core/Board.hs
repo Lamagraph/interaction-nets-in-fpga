@@ -108,8 +108,8 @@ logicBoardWithMemory backend autoDump press initialRootNodeAddress initialMemory
   convert (MemRead address) = MemRead (fromIntegral address)
   convert (MemWrite address cell) = MemWrite (fromIntegral address) cell
 
-{- | A: original uncached BRAM composition. Dumps automatically on @done@ and
-can be re-triggered from the board button.
+{- | A: original uncached BRAM composition. The dump is button-triggered and can
+be re-triggered from the board button.
 -}
 logicBoard ::
   forall portsNumber nodesNumber edgesNumber agentType dom.

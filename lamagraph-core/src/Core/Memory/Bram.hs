@@ -18,27 +18,32 @@ blockRamMemory initial input = makeResponse <$> resetting <*> pending <*> ramDat
  where
   resetting = unsafeToActiveHigh hasReset
   pending = register Nothing (requestTag <$> accepted)
-  accepted = accept <$> resetting <*> pending <*> input
-  accept resetActive tag (ToMem request) = case (resetActive, tag) of
-    (False, Nothing) -> request
-    _ -> Nothing
+  accepted = accept <$> resetting <*> input
+
+  accept resetActive (ToMem request)
+    | resetActive = Nothing
+    | otherwise = request
+
   requestTag = \case
     Just (MemRead _) -> Just True
     Just (MemWrite _ _) -> Just False
     Nothing -> Nothing
+
   readAddress = \case
     Just (MemRead address) -> address
     _ -> 0
   writeData = \case
     Just (MemWrite address cell) -> Just (address, cell)
     _ -> Nothing
+
   ramData = blockRam initial (readAddress <$> accepted) (writeData <$> accepted)
+
   makeResponse resetActive tag cell
     | resetActive = FromMem False Nothing
     | otherwise = case tag of
         Nothing -> FromMem True Nothing
-        Just True -> FromMem False (Just (ReadData cell))
-        Just False -> FromMem False (Just WriteAck)
+        Just True -> FromMem True (Just (ReadData cell))
+        Just False -> FromMem True (Just WriteAck)
 
 data DumpState n cell
   = DumpIdle

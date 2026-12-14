@@ -218,9 +218,9 @@ tests:
       - Tests.GraphRewriting.SKIExpectedNets
       - Tests.Core.Unit.Cache
       - Tests.Core.Unit.CPU
-      - Tests.Core.Unit.Ddr
       - Tests.Core.Unit.Loader
-      - Tests.Core.Unit.Memory
+      - Tests.Core.Unit.Bram
+      - Tests.Core.Unit.Ddr
       - Tests.Core.Unit.MemoryManager.MemoryManager
       - Tests.Core.Unit.Reducer
       - Tests.GraphRewriting.SKI
