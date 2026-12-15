@@ -25,15 +25,17 @@ representation.
   subprograms into nets as a program over the accumulated `Config` (a
   thin layer over `compose`).
 - `src/NetSpec/Rule.hs` — the hardware-agnostic rule EDSL: the
-  `RuleBackend` class (`Port`, `fresh`, `wire`, `mapPorts`) a rule body
-  is polymorphic over; bodies keep their natural type-level arity types.
+  `RuleBackend` class (`Port`, `AgentSet`, `fresh`, `wire`, `mapPorts`)
+  a rule body is polymorphic over; bodies keep their natural type-level
+  arity types.
 - `src/NetSpec/Examples/Peano.hs` — Peano-arithmetic example nets
   (`Zero`/`Succ`/`Add`): the subprograms, the ported backend nets, and a
   composition demo — finished `Config` values that will feed both backends.
 - `src/NetSpec/Examples/Lambda.hs` — lambda-calculus example nets
   (`Apply`/`Abstract`/`Erase`/`Duplicate`, the full alphabet matching
   core's `AgentSimpleLambda`): the subprograms, the ported backend net,
-  and a composition demo.
+  a composition demo, and the spec-level rule bodies (the shared
+  `betaBody`).
 - `tests/` — test suite (tasty).
 - `lamagraph-net-spec.cabal` — package descriptor.
 - `hie.yaml` — IDE cradle.

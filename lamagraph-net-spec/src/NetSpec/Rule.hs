@@ -29,7 +29,6 @@ module NetSpec.Rule (
 ) where
 
 import Clash.Prelude (KnownNat, Type, Vec)
-import Control.Monad (Monad)
 import NetSpec.Agents (AgentLabel (AgentArityOf))
 import Prelude
 
@@ -54,11 +53,18 @@ class (Monad m) => RuleBackend m where
   -}
   type Port m :: Type
 
+  {- | The agent set the backend executes: the label type of the
+    'AgentLabel' instances its 'fresh' resolves against. A backend monad
+    is always parameterized by one agent set, so the set is a property of
+    the monad, not of the call.
+  -}
+  type AgentSet m :: Type
+
   {- | Create a fresh agent of the given kind. Returns the principal port
     and the secondary ports in auxiliary-port order, the vector sized by the
     type-level arity of the agent singleton.
   -}
-  fresh :: (AgentLabel a l) => a -> m (Port m, Vec (AgentArityOf a) (Port m))
+  fresh :: (AgentLabel a (AgentSet m)) => a -> m (Port m, Vec (AgentArityOf a) (Port m))
 
   {- | Connect two port ends. A port the backend regards as free (no end to
     connect) is a no-op on that side; each backend documents its own

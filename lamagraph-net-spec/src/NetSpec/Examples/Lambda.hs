@@ -7,9 +7,12 @@ Module      : NetSpec.Examples.Lambda
 Description : Lambda-calculus example nets for both backends
 
 Specification-level examples in the net IR: finished configuration
-values, no rules, no reduction, no backend runs. These nets are the single
+values, no reduction, no backend runs. These nets are the single
 source that will later feed both backends (the software interpreter and
-the Clash hardware) through their respective bridges.
+the Clash hardware) through their respective bridges. The module also
+holds the spec-level rule bodies of the lambda alphabet, written once
+over the "NetSpec.Rule" 'RuleBackend' class and instantiated by each
+backend ('betaBody' for now, the rest of the alphabet to follow).
 
 Agent set: @Apply@ (arity 2), @Abstract@ (arity 2), @Erase@ (arity 0),
 @Duplicate@ (arity 2) — the full lambda alphabet, matching core's
@@ -54,13 +57,16 @@ module NetSpec.Examples.Lambda (
   selfApply,
   applySub,
   composedSelfApplyIdentity,
+  betaBody,
 ) where
 
 import Clash.Prelude (Vec (Nil, (:>)))
+import qualified Clash.Sized.Vector as Vec
 import NetSpec.Agents (AgentLabel (..))
 import NetSpec.Agents.TH (declareAgentDocs, declareAgents)
 import NetSpec.Build (build, connect, interface, newNode)
 import NetSpec.Config (Config (..), Term (..))
+import NetSpec.Rule (RuleBackend (..))
 import Prelude
 
 $( declareAgents
@@ -147,3 +153,13 @@ composedSelfApplyIdentity = build $ do
   [res, arg, fn] <- newNode applySub
   connect fn fnId
   interface [res, arg]
+
+{- | Beta: @Apply >< Abstract@, hardware-agnostic.
+
+Connects the two connections leaving the applied function's secondary
+slots to the two leaving the abstraction's, pairwise; nothing is
+created. Written once at the spec level over the 'RuleBackend' class:
+each backend instantiates it for its own monad and port type.
+-}
+betaBody :: forall m. (Monad m, RuleBackend m) => Vec 2 (Port m) -> Vec 2 (Port m) -> m ()
+betaBody leftPorts rightPorts = mapPorts (Vec.zip leftPorts rightPorts) (uncurry wire)

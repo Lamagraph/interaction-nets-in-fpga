@@ -42,9 +42,10 @@ data ToyState = ToyState
 instance RuleBackend (StateT ToyState Identity) where
   -- \| The toy port: (agent index, port index), port 0 the principal port.
   type Port (StateT ToyState Identity) = (Int, Int)
+  type AgentSet (StateT ToyState Identity) = RuleTestLabels
   fresh ::
-    forall sing lbl.
-    (AgentLabel sing lbl) =>
+    forall sing.
+    (AgentLabel sing RuleTestLabels) =>
     sing ->
     StateT ToyState Identity ((Int, Int), Vec (AgentArityOf sing) (Int, Int))
   fresh _sing = do
@@ -58,9 +59,16 @@ instance RuleBackend (StateT ToyState Identity) where
   mapPorts = forM_
 
 {- | A small rule body: two fresh agents, pairwise wiring of the pair's
-ports, and a 'mapPorts' pass over one fresh agent's secondary ports.
+ports, and a 'mapPorts' pass over one fresh agent's secondary ports. The
+'AgentLabel' constraint is pushed out to the signature and solved at the
+instantiation site, where the backend's 'AgentSet' is concrete.
 -}
-toyBody :: (Monad m, RuleBackend m) => Vec 2 (Port m) -> Vec 2 (Port m) -> m ()
+toyBody ::
+  forall m.
+  (Monad m, RuleBackend m, AgentLabel (Agent 'ApplyKind) (AgentSet m)) =>
+  Vec 2 (Port m) ->
+  Vec 2 (Port m) ->
+  m ()
 toyBody (l1 :> l2 :> Nil) (r1 :> r2 :> Nil) = do
   (p1, s1) <- fresh (Apply :: Agent 'ApplyKind)
   (p2, s2) <- fresh (Apply :: Agent 'ApplyKind)

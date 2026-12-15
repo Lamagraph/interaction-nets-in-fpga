@@ -4,7 +4,10 @@ A small Haskell-embedded language in `lamagraph-core` for writing
 interaction-net reduction rules. A rule body is a `RuleBuilder` block of
 `fresh` / `wire` statements describing how an active pair is rewritten; the
 generic machinery materializes it into the `ReduceRuleResult` that
-`Core.Reducer` consumes. The exact API reference lives in Haddock —
+`Core.Reducer` consumes. Bodies can also be written once at the spec level,
+hardware-agnostic, over the `RuleBackend` class in `NetSpec.Rule`
+(`lamagraph-net-spec`) and instantiated for this backend — see
+§3. The exact API reference lives in Haddock —
 `INet.Edsl`, `INet.Edsl.Agents`, `INet.Net`, `Core.Node`; this page is the
 overview.
 
@@ -80,6 +83,7 @@ ordinary Haskell function over the pair's secondary-port vectors, and the
 | `Core.Node` | Net vocabulary: `Node`, `LoadedNode`, `Port`, `Connection`, `Edge`, address space |
 | `INet.Net` | Contract: `INet` class (`getAddressesAllocationCount`, `makeReduction`) and `ReduceRuleResult` |
 | `INet.Edsl` | Generic rule machinery: `Rule`, `SomeRule`, `RuleBuilder`, `PortPointer`, `fresh`, `wire`, `runReduce`, `ruleAllocationCount`, `AgentLabel` |
+| `INet.Edsl.Instance` | The `RuleBackend` instance for `RuleBuilder`: the spec-level EDSL instantiated for this backend |
 | `INet.Edsl.Agents` | Template Haskell generator for an agent set's declaration skeleton |
 | `INet.Edsl.Dispatch` | Template Haskell generator for the rule table, `ruleFor`, and the `INet` instance |
 | `INet.Define` | Worked example: the λ-calculus set `{Apply, Abstract, Erase, Duplicate}` |
@@ -127,8 +131,9 @@ arm or class method is written by hand. Naming rules and validation: Haddock of
 
 A rule implementation has two layers:
 
-- the /body/ (`eraseAnyBody`, `dupAnyBody`, `betaBody` in `INet.Define`) is the
-  graph rewrite: which fresh nodes and wires the reduction produces;
+- the /body/ (`eraseAnyBody`, `dupAnyBody` in `INet.Define`; `betaBody` in
+  `NetSpec.Examples.Lambda`, written once at the spec level) is the graph
+  rewrite: which fresh nodes and wires the reduction produces;
 - the /wrapper/ (`eraseRule`, `duplicateRule`, `betaRule`) is a `Rule` value
   that fixes the type-level `freshNodesNumber` and instantiates the concrete
   agent singleton.
@@ -142,6 +147,41 @@ pairs need no second body or wrapper.
 Full signatures, the endpoint cases, and the state layout are in the Haddock
 of `INet.Edsl`; the `INet` laws are in `INet.Net`; the meaning of
 `Connection` (wired / free / void) is in `Core.Node`.
+
+### Spec-level EDSL (shared rule bodies)
+
+Rule semantics are hardware-agnostic: the same body can drive the Clash
+reducer and the software interpreter. The shared layer is the `RuleBackend`
+class in `NetSpec.Rule` (`lamagraph-net-spec`): a rule body is an action
+polymorphic in the backend monad,
+
+```haskell
+betaBody :: forall m. (Monad m, RuleBackend m) =>
+  Vec 2 (Port m) -> Vec 2 (Port m) -> m ()
+```
+
+that creates agents with `fresh`, connects ends with `wire`, and traverses
+port vectors with `mapPorts`. The backend decides what a port is (`Port m`)
+and how the actions run; the body only passes ports around, never inspects
+them. Bodies keep their natural type-level arity types — no uniform body
+type, no arity padding.
+
+The backend also fixes the agent set: the `AgentSet m` associated type is
+the label type the body's `fresh` resolves against. A body that creates
+agents carries the corresponding `AgentLabel K (AgentSet m)` constraint in
+its signature; it is solved at the instantiation site, where `m` (and hence
+`AgentSet m`) is concrete.
+
+This backend instantiates the class in `INet.Edsl.Instance`: `RuleBuilder`
+is the monad, `PortPointer` the port, and every method delegates to the
+primitives above — no new runtime constructs. The single adaptation is
+`fresh`, which wraps the allocated address into `Main addr`, because the
+class returns the principal port as a port.
+
+`betaBody` in `NetSpec.Examples.Lambda` is the first spec-level body:
+`INet.Define` no longer defines its own beta body, `betaRule` instantiates
+the shared one. The remaining bodies (`eraseAnyBody`, `dupAnyBody`) will
+follow; until then they stay local to `INet.Define`.
 
 ### Conventions and invariants a body must respect
 

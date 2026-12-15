@@ -66,7 +66,8 @@ Clash-based hardware description of the interaction-net processor.
    * - ``src/INet/``
      - Interaction-net data structures and the rule EDSL. ``Net.hs``,
        ``Edsl.hs``, ``Edsl/Agents.hs`` (re-export of ``NetSpec.Agents.TH``),
-       ``Edsl/Dispatch.hs``, ``Define.hs``.
+       ``Edsl/Dispatch.hs``, ``Edsl/Instance.hs`` (the ``RuleBackend``
+       instance for ``RuleBuilder``), ``Define.hs``.
    * - ``tests/``
      - Test suites: ``unittests.hs`` (test-library, HUnit/Hedgehog),
        ``doctests.hs`` (doctest-parallel), ``NodeGenerate.hs`` (helper).
@@ -165,9 +166,9 @@ Hardware-agnostic interaction-net IR. Sits below ``lamagraph-core`` and
        ``connectWires``).
    * - ``src/NetSpec/Rule.hs``
      - The hardware-agnostic rule EDSL: the ``RuleBackend`` class (``Port``,
-       ``fresh``, ``wire``, ``mapPorts``) a rule body is polymorphic over;
-       bodies keep their natural type-level arity types (no uniform body
-       type, no arity padding).
+       ``AgentSet``, ``fresh``, ``wire``, ``mapPorts``) a rule body is
+       polymorphic over; bodies keep their natural type-level arity types
+       (no uniform body type, no arity padding).
    * - ``src/NetSpec/Examples/Peano.hs``
      - Peano-arithmetic example nets (``Zero``/``Succ``/``Add``): the
        subprograms, the ported backend nets, and a composition demo —

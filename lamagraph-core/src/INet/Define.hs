@@ -124,6 +124,8 @@ import qualified Clash.Sized.Vector as Vec
 import INet.Edsl
 import INet.Edsl.Agents (declareAgentDocs, declareAgents)
 import INet.Edsl.Dispatch (declareINet, rule)
+import INet.Edsl.Instance ()
+import NetSpec.Examples.Lambda (betaBody)
 
 -- ====================
 -- Agent set: {Apply, Abstract, Erase, Duplicate}
@@ -160,18 +162,6 @@ sec2Port1 = 1
 -- ====================
 -- Example rules for {Apply, Abstract, Erase, Duplicate}
 -- ====================
-
-{- | Beta: @Apply >< Abstract@.
-
-Connects the two connections leaving the applied function's secondary slots to
-the two leaving the abstraction's, pairwise; nothing is created, so the free
-pool goes unused. The body only zips the two port vectors, which is why the
-mirrored orientation in `ruleFor` reuses it with the arguments swapped.
--}
-betaBody :: Vec 2 PortPointer -> Vec 2 PortPointer -> RuleBuilder 2 4 2 AgentSimpleLambda ()
-betaBody leftPorts rightPorts = do
-  wire (leftPorts !! sec2Port0) (rightPorts !! sec2Port0)
-  wire (leftPorts !! sec2Port1) (rightPorts !! sec2Port1)
 
 {- | Erase: @Erase >< X@, and also the erasure half of @Duplicate >< Erase@.
 
@@ -230,7 +220,9 @@ dupAnyBody copyAgent branchPorts xPorts = do
 -- Rules with their exact allocation counts
 -- ====================
 
-{- | Beta creates no nodes: the body only connects the two port vectors.
+{- | Beta creates no nodes: the spec-level body
+("NetSpec.Examples.Lambda" 'betaBody'), written once over the
+"NetSpec.Rule" 'RuleBackend' class, only connects the two port vectors.
 The mirrored orientation is derived by `mirrorSomeRule`; edge order follows the
 body's argument order. `ruleFromSecondaries` only feeds the two secondary-port
 vectors into the body; the type-level count @0@ is fixed by this signature.

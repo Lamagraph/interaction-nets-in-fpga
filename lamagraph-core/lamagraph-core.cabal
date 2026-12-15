@@ -83,7 +83,8 @@ common common-options
     ghc-typelits-extra,
     ghc-typelits-knownnat,
     template-haskell,
-    mtl
+    mtl,
+    transformers
 
 library
   import: common-options
@@ -104,6 +105,7 @@ library
     INet.Edsl
     INet.Edsl.Agents
     INet.Edsl.Dispatch
+    INet.Edsl.Instance
     INet.Define
   default-language: Haskell2010
 
