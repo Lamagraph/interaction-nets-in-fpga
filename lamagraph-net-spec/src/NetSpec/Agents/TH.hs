@@ -26,10 +26,10 @@ label @ApplyLabel@. Only the name of the runtime label /type/ is an argument;
 the kind, arity-family, and singleton type names are fixed to @AgentKind@,
 @AgentArity@, and @Agent@.
 
-Example (the lambda-calculus set from @INet.Define@):
+Example (the lambda-calculus set from @NetSpec.Examples.Lambda@):
 
 @
-\$('declareAgents' \"AgentSimpleLambda\"
+\$('declareAgents' \"LambdaLabels\"
   [ (\"Apply\", 2)
   , (\"Abstract\", 2)
   , (\"Erase\", 0)

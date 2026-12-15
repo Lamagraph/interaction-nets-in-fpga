@@ -82,7 +82,7 @@ Key points:
 
 - **Loop closure.** In `logicBroad` the register sits on the CPU *input*, not on its output: `i = register initialCPUIn nextInput`, `o = mealyCore … i`. `CPUOut._ramForm` drives `blockRam` directly through `delayedMaybeRam` (read address + write data in one `RamForm`); the RAM node output, echoed together with the write-back `RamForm`, becomes `nextInput` for the next cycle. The register breaks the combinational path from `mealyCore` output back to its input; `delayedMaybeRam` gates the RAM with a one-cycle-delayed copy of the command (`delay Nothing inputRamForm`) so reads land one cycle after the address.
 - **Ports.** `makeTopEntity 'topEntity` generates the auto-named ports `clk`, `rst`, `en`, `rootNodeAddress`.
-- **Genericity.** `topEntity` fixes the parameters: `logicBroad @2 @4 @2 @AgentSimpleLambda (initialIdApplyToIdNodeWith ApplyLabel AbstractLabel EraseLabel) 0 initialIdApplyToIdMM` — 2 secondary ports, 4 fresh nodes and 2 edges per rule step, EDSL lambda agent set from `INet.Define`.
+- **Genericity.** `topEntity` fixes the parameters: `logicBroad @2 @4 @2 @LambdaLabels (initialIdApplyToIdNodeWith ApplyLabel AbstractLabel EraseLabel) 0 initialIdApplyToIdMM` — 2 secondary ports, 4 fresh nodes and 2 edges per rule step, the EDSL lambda agent set (`LambdaLabels`) declared in `NetSpec.Examples.Lambda`.
 - **Observation.** The result of reduction is visible as the address trace of the root node; there is no separate output bus.
 
 ---
@@ -352,7 +352,7 @@ The reference hand-written rule set (`Core.Concrete.ReduceRulesLambda`, instance
 | Erasure propagation | `Erase >< X` | 2 (`Erase`, one per secondary of X) | 0 | `docs/eps_apply_rule.svg` |
 | Erasure meet | `Erase >< Erase` | 0 | 0 | — |
 
-The synthesized rule set (`INet.Define`, instance `INet AgentSimpleLambda 4 2 2`) implements the same three rules plus duplicator rules (`dupAnyBody`); `topEntity` is wired to it. Design and verification: [edsl.md](edsl.md).
+The synthesized rule set (`INet.Define`, instance `INet LambdaLabels 4 2 2`, agent set declared in `NetSpec.Examples.Lambda`) implements the same three rules plus duplicator rules (`dupAnyBody`); `topEntity` is wired to it. Design and verification: [edsl.md](edsl.md).
 
 SVG net diagrams for individual interactions also live in `docs/`: `apply.svg`, `absApplyEmptyInterface.svg`, `absApplyNonEmpty.svg`, `absApplyRecInterface.svg`, `eraseEraseEmptyInterface.svg`, `idToIdReduceRes.svg`, `reduceLoopEdge.svg`.
 

@@ -48,8 +48,9 @@ import Core.Reducer (toDelta)
 import qualified Hedgehog as H
 import qualified Hedgehog.Gen as Gen
 import qualified Hedgehog.Range as Range
-import qualified INet.Define as Def
+import qualified INet.Define as Def ()
 import INet.Net (INet (makeReduction), ReduceRuleResult)
+import qualified NetSpec.Examples.Lambda as Lam
 import Test.Tasty
 import Test.Tasty.Hedgehog
 import Prelude
@@ -243,7 +244,7 @@ propEdslMatchesHardwired rwLbl rwRbl = H.property $ do
       rN_D = mkNode (toDef rwRbl) (sfRightSecs f) (sfRightAddr f) (sfLeftAddr f)
       hard :: ReduceRuleResult 2 2 2 RW.AgentSimpleLambda
       hard = hardwiredApply (freeVec2 (sfFree0 f) (sfFree1 f)) lN_RW rN_RW
-      eds :: ReduceRuleResult 4 2 2 Def.AgentSimpleLambda
+      eds :: ReduceRuleResult 4 2 2 Lam.LambdaLabels
       eds = makeReduction (freeVec4 (sfFree0 f) (sfFree1 f)) lN_D rN_D
       pairRW = ActivePair lN_RW rN_RW
       (resultBusy, resultNet) = applyDeltaToNet fullBusy fullNet (toDelta pairRW hard)

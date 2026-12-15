@@ -15,8 +15,9 @@ import Core.Concrete.ReduceRulesLambda
 import Core.Core
 import Core.MemoryManager.MemoryManager
 import Core.Node
-import qualified INet.Define as Def
+import qualified INet.Define as Def ()
 import INet.Net
+import qualified NetSpec.Examples.Lambda as Lam
 import Test.Tasty
 import Test.Tasty.HUnit
 import Tests.Core.Unit.Common.Assert (assertDump)
@@ -98,11 +99,11 @@ only the rule bodies compared by "Tests.Core.Unit.EdslRules".
 -}
 idApplyToIdMealyCoreEdsl :: TestTree
 idApplyToIdMealyCoreEdsl =
-  mealyCoreTestTemplate @Def.AgentSimpleLambda @4 @2
+  mealyCoreTestTemplate @Lam.LambdaLabels @4 @2
     ( initialIdApplyToIdNodeWith
-        Def.ApplyLabel
-        Def.AbstractLabel
-        Def.EraseLabel
+        Lam.ApplyLabel
+        Lam.AbstractLabel
+        Lam.EraseLabel
     )
     initialIdApplyToIdMM
     [0, 1]
@@ -120,11 +121,11 @@ idApplyToIdEdslRoot =
     assertEqual "final root" 1 (P.last roots)
  where
   roots =
-    mealyCoreRoots @Def.AgentSimpleLambda @4 @2 @2
+    mealyCoreRoots @Lam.LambdaLabels @4 @2 @2
       ( initialIdApplyToIdNodeWith
-          Def.ApplyLabel
-          Def.AbstractLabel
-          Def.EraseLabel
+          Lam.ApplyLabel
+          Lam.AbstractLabel
+          Lam.EraseLabel
       )
       initialIdApplyToIdMM
       40

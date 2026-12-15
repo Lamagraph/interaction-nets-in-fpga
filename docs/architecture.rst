@@ -174,10 +174,10 @@ Hardware-agnostic interaction-net IR. Sits below ``lamagraph-core`` and
        subprograms, the ported backend nets, and a composition demo —
        finished ``Config`` values that will feed both backends.
    * - ``src/NetSpec/Examples/Lambda.hs``
-     - Lambda-calculus example nets (``Apply``/``Abstract``/``Erase``/
-       ``Duplicate``, the full alphabet matching core's
-       ``AgentSimpleLambda``): the subprograms, the ported backend net,
-       and a composition demo.
+     - Lambda-calculus agent set (``LambdaLabels``: ``Apply``/``Abstract``/
+       ``Erase``/``Duplicate``, the full alphabet shared with core's
+       ``INet`` instance) and example nets: the subprograms, the ported
+       backend net, and a composition demo.
    * - ``tests/``
      - Test suite: ``unittests.hs`` (test-library, tasty).
    * - ``lamagraph-net-spec.cabal``

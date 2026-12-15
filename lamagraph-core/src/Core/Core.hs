@@ -8,8 +8,8 @@ Closes the hardware loop: `logicBroad` instantiates the CPU FSM ("Core.CPU")
 together with a @blockRam@ holding the net, and feeds each cycle's RAM read
 data back as the next cycle's CPU input. @topEntity@ fixes all parameters —
 2 secondary ports, 4 nodes (the EDSL rule set's ceiling), 2 edges, the
-`AgentSimpleLambda` label set generated in "INet.Define" — the initial net
-(`initialIdApplyToIdNodeWith` with the EDSL labels, the fixture
+`LambdaLabels` label set declared in "NetSpec.Examples.Lambda" — the initial
+net (`initialIdApplyToIdNodeWith` with the spec labels, the fixture
 \((\lambda x. x)(\lambda y. y)\)), its @MemoryManager@ and root node address 0.
 
 Timing: the RAM answers in one cycle and the CPU input is registered, so the
@@ -27,8 +27,9 @@ import Core.Concrete.Initial (initialIdApplyToIdMM, initialIdApplyToIdNodeWith)
 import Core.Loader
 import Core.MemoryManager.MemoryManager
 import Core.Node
-import qualified INet.Define as Edsl
+import INet.Define ()
 import INet.Net
+import NetSpec.Examples.Lambda (LambdaLabels (AbstractLabel, ApplyLabel, EraseLabel))
 
 {- | One reduction processor: CPU FSM plus the RAM with the net.
 
@@ -72,8 +73,9 @@ logicBroad initialNet initialRootNodeAddress initialMemoryManager = _nextRootNod
   makeLoadedNodeFromRamForm n ramForm = LoadedNode <$> n <*> (fst <$> ramForm)
 
 {- | Synthesizable top level: net \((\lambda x. x)(\lambda y. y)\) on the
-EDSL-generated @AgentSimpleLambda@ rule set from "INet.Define". Returns the
-root node address stream (fixed at 0 during the initial cycles of the FSM).
+@LambdaLabels@ rule set of "INet.Define" (agent set declared in
+"NetSpec.Examples.Lambda"). Returns the root node address stream (fixed at 0
+during the initial cycles of the FSM).
 
 The node ceiling is 4 because the EDSL set's duplicator rules allocate up to
 two copies plus two fans; the hand-written set only needed 2.
@@ -85,11 +87,11 @@ topEntity ::
   "rootNodeAddress" ::: Signal System AddressNumber
 topEntity =
   exposeClockResetEnable
-    ( (logicBroad @2 @4 @2 @Edsl.AgentSimpleLambda)
+    ( (logicBroad @2 @4 @2 @LambdaLabels)
         ( initialIdApplyToIdNodeWith
-            Edsl.ApplyLabel
-            Edsl.AbstractLabel
-            Edsl.EraseLabel
+            ApplyLabel
+            AbstractLabel
+            EraseLabel
         )
         0
         initialIdApplyToIdMM

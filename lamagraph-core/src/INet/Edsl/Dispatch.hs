@@ -22,13 +22,13 @@ The generated code is the same code that used to be written by hand in
 == Usage
 
 @
-\$(declareAgents \"AgentSimpleLambda\" [...])
+-- the agent set is declared at the spec level (\"NetSpec.Examples.Lambda\")
 
 -- rule bodies and rule values
 betaRule = ...
 
 \$(declareINet
-    \"AgentSimpleLambda\"
+    \"LambdaLabels\"
     4 2 2
     [ rule \"Apply\" \"Abstract\" [| betaRule |]
     , ...

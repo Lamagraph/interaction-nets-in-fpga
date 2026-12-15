@@ -6,9 +6,10 @@ Fixtures for the 3-agent lambda set: a net given as
 `Vec CellsNumber (Maybe (Node 2 agentType))` (cells 0..n occupied, the rest
 free) plus the matching @MemoryManager@ with the busy and active-pairs maps.
 The nets are label-parametric where the synthesized and reference sets share
-the same wiring: @topEntity@ builds `initialIdApplyToIdNodeWith` with the EDSL
-labels of "INet.Define", while the rest of the fixtures use the hand-written
-labels of "Core.Concrete.ReduceRulesLambda". @topEntity@ uses root address 0
+the same wiring: @topEntity@ builds `initialIdApplyToIdNodeWith` with the spec
+labels of "NetSpec.Examples.Lambda", while the rest of the fixtures use the
+hand-written labels of "Core.Concrete.ReduceRulesLambda". @topEntity@ uses
+root address 0
 (\"Core.Core\"; @docs/architecture.md\" describes the fixture).
 
 Port wiring follows the mirror convention: a secondary port @Port a (Id j)@

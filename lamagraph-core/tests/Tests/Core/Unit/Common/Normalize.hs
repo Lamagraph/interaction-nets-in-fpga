@@ -23,8 +23,8 @@ import qualified Clash.Prelude as C
 import qualified Core.Concrete.ReduceRulesLambda as RW
 import Core.Node
 import Data.Maybe (catMaybes, mapMaybe)
-import qualified INet.Define as Def
 import INet.Net (ReduceRuleResult (..))
+import qualified NetSpec.Examples.Lambda as Lam
 import Prelude
 
 -- | Project a `ReduceRuleResult` onto the list of its real edges.
@@ -32,21 +32,21 @@ normEdges :: ReduceRuleResult n e p l -> [Edge p]
 normEdges = catMaybes . C.toList . _edges
 
 -- | Project a `ReduceRuleResult` onto the list of its real nodes (EDSL labels).
-normNodesDef :: ReduceRuleResult n e p Def.AgentSimpleLambda -> [LoadedNode p Def.AgentSimpleLambda]
+normNodesDef :: ReduceRuleResult n e p Lam.LambdaLabels -> [LoadedNode p Lam.LambdaLabels]
 normNodesDef = catMaybes . C.toList . _nodes
 
 -- | Project a `ReduceRuleResult` onto its real nodes, relabeled to EDSL labels.
-normNodesRW :: ReduceRuleResult n e p RW.AgentSimpleLambda -> [LoadedNode p Def.AgentSimpleLambda]
+normNodesRW :: ReduceRuleResult n e p RW.AgentSimpleLambda -> [LoadedNode p Lam.LambdaLabels]
 normNodesRW = mapMaybe (fmap conv) . C.toList . _nodes
  where
   conv (LoadedNode (Node prim secs lbl) addr) = LoadedNode (Node prim secs (toDef lbl)) addr
 
 -- | Map a hand-written label onto the EDSL label.
-toDef :: RW.AgentSimpleLambda -> Def.AgentSimpleLambda
+toDef :: RW.AgentSimpleLambda -> Lam.LambdaLabels
 toDef = \case
-  RW.Apply -> Def.ApplyLabel
-  RW.Abstract -> Def.AbstractLabel
-  RW.Erase -> Def.EraseLabel
+  RW.Apply -> Lam.ApplyLabel
+  RW.Abstract -> Lam.AbstractLabel
+  RW.Erase -> Lam.EraseLabel
 
 -- | Hand-written rules require a fully-populated free-address pool.
 freeVec2 :: AddressNumber -> AddressNumber -> Vec 2 (Maybe AddressNumber)

@@ -18,8 +18,9 @@ module Tests.Core.Unit.EdslRulesUnit.AllocationCount (
 import qualified Clash.Prelude as C
 import qualified Core.Concrete.ReduceRulesLambda as RW
 import Core.Node
-import qualified INet.Define as Def
+import qualified INet.Define as Def ()
 import INet.Net (INet (getAddressesAllocationCount, makeReduction), ReduceRuleResult)
+import qualified NetSpec.Examples.Lambda as Lam
 import Test.Tasty
 import Test.Tasty.HUnit (testCase, (@?=))
 import Prelude
@@ -28,9 +29,9 @@ import Tests.Core.Unit.Common.Normalize (freeVec4, freeVec4Full, normNodesDef, t
 
 -- | Active pair whose members each have both secondaries connected outside the pair.
 countFixture ::
-  Def.AgentSimpleLambda ->
-  Def.AgentSimpleLambda ->
-  (LoadedNode 2 Def.AgentSimpleLambda, LoadedNode 2 Def.AgentSimpleLambda)
+  Lam.LambdaLabels ->
+  Lam.LambdaLabels ->
+  (LoadedNode 2 Lam.LambdaLabels, LoadedNode 2 Lam.LambdaLabels)
 countFixture lLbl rLbl =
   ( LoadedNode (Node (Connected (Port 1 Primary)) lSecs lLbl) 0
   , LoadedNode (Node (Connected (Port 0 Primary)) rSecs rLbl) 1
@@ -53,8 +54,8 @@ poolWith _ = error "poolWith: no EDSL rule allocates 1 or 3 addresses"
 {- | The index parameters do not appear in the argument types, so the instance
 has to be named explicitly for each of the two `INet`s under test.
 -}
-edsCount :: Def.AgentSimpleLambda -> Def.AgentSimpleLambda -> Int
-edsCount l r = fromIntegral (getAddressesAllocationCount @Def.AgentSimpleLambda @4 @2 @2 l r)
+edsCount :: Lam.LambdaLabels -> Lam.LambdaLabels -> Int
+edsCount l r = fromIntegral (getAddressesAllocationCount @Lam.LambdaLabels @4 @2 @2 l r)
 
 rwCount :: RW.AgentSimpleLambda -> RW.AgentSimpleLambda -> Int
 rwCount l r = fromIntegral (getAddressesAllocationCount @RW.AgentSimpleLambda @2 @2 @2 l r)
@@ -66,15 +67,15 @@ materializes fewer nodes than declared; either drift fails the assertion.
 -}
 allocationCountCase ::
   String ->
-  Def.AgentSimpleLambda ->
-  Def.AgentSimpleLambda ->
+  Lam.LambdaLabels ->
+  Lam.LambdaLabels ->
   TestTree
 allocationCountCase name lLbl rLbl =
   testCase (name ++ ": " ++ show declared ++ " allocated") $
     length (normNodesDef res) @?= declared
  where
   declared = edsCount lLbl rLbl
-  res :: ReduceRuleResult 4 2 2 Def.AgentSimpleLambda
+  res :: ReduceRuleResult 4 2 2 Lam.LambdaLabels
   res = makeReduction (poolWith declared) lN rN
   (lN, rN) = countFixture lLbl rLbl
 
@@ -84,19 +85,19 @@ allocationCountTests =
     "EDSL allocation count"
     [ testGroup
         "declared count == materialized nodes"
-        [ allocationCountCase "Apply >< Abstract" Def.ApplyLabel Def.AbstractLabel
-        , allocationCountCase "Abstract >< Apply" Def.AbstractLabel Def.ApplyLabel
-        , allocationCountCase "Erase >< Erase" Def.EraseLabel Def.EraseLabel
-        , allocationCountCase "Erase >< Apply" Def.EraseLabel Def.ApplyLabel
-        , allocationCountCase "Erase >< Abstract" Def.EraseLabel Def.AbstractLabel
-        , allocationCountCase "Erase >< Duplicate" Def.EraseLabel Def.DuplicateLabel
-        , allocationCountCase "Apply >< Erase" Def.ApplyLabel Def.EraseLabel
-        , allocationCountCase "Abstract >< Erase" Def.AbstractLabel Def.EraseLabel
-        , allocationCountCase "Duplicate >< Erase" Def.DuplicateLabel Def.EraseLabel
-        , allocationCountCase "Apply >< Duplicate" Def.ApplyLabel Def.DuplicateLabel
-        , allocationCountCase "Abstract >< Duplicate" Def.AbstractLabel Def.DuplicateLabel
-        , allocationCountCase "Duplicate >< Apply" Def.DuplicateLabel Def.ApplyLabel
-        , allocationCountCase "Duplicate >< Abstract" Def.DuplicateLabel Def.AbstractLabel
+        [ allocationCountCase "Apply >< Abstract" Lam.ApplyLabel Lam.AbstractLabel
+        , allocationCountCase "Abstract >< Apply" Lam.AbstractLabel Lam.ApplyLabel
+        , allocationCountCase "Erase >< Erase" Lam.EraseLabel Lam.EraseLabel
+        , allocationCountCase "Erase >< Apply" Lam.EraseLabel Lam.ApplyLabel
+        , allocationCountCase "Erase >< Abstract" Lam.EraseLabel Lam.AbstractLabel
+        , allocationCountCase "Erase >< Duplicate" Lam.EraseLabel Lam.DuplicateLabel
+        , allocationCountCase "Apply >< Erase" Lam.ApplyLabel Lam.EraseLabel
+        , allocationCountCase "Abstract >< Erase" Lam.AbstractLabel Lam.EraseLabel
+        , allocationCountCase "Duplicate >< Erase" Lam.DuplicateLabel Lam.EraseLabel
+        , allocationCountCase "Apply >< Duplicate" Lam.ApplyLabel Lam.DuplicateLabel
+        , allocationCountCase "Abstract >< Duplicate" Lam.AbstractLabel Lam.DuplicateLabel
+        , allocationCountCase "Duplicate >< Apply" Lam.DuplicateLabel Lam.ApplyLabel
+        , allocationCountCase "Duplicate >< Abstract" Lam.DuplicateLabel Lam.AbstractLabel
         ]
     , testGroup
         "declared count == hand-written count"

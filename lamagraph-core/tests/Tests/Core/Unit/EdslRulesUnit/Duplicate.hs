@@ -13,8 +13,9 @@ module Tests.Core.Unit.EdslRulesUnit.Duplicate (
 
 import qualified Clash.Prelude as C
 import Core.Node
-import qualified INet.Define as Def
+import qualified INet.Define as Def ()
 import INet.Net (INet (makeReduction), ReduceRuleResult)
+import qualified NetSpec.Examples.Lambda as Lam
 import Test.Tasty
 import Test.Tasty.HUnit (Assertion, testCase, (@?=))
 import Prelude
@@ -24,8 +25,8 @@ import Tests.Core.Unit.Common.Symmetry (assertSymmetricSubnet)
 
 -- | Compare a rule result and assert that its fresh-node subnet is symmetric.
 assertRuleResult ::
-  [LoadedNode 2 Def.AgentSimpleLambda] ->
-  [LoadedNode 2 Def.AgentSimpleLambda] ->
+  [LoadedNode 2 Lam.LambdaLabels] ->
+  [LoadedNode 2 Lam.LambdaLabels] ->
   [Edge 2] ->
   [Edge 2] ->
   Assertion
@@ -41,21 +42,21 @@ slots at ports of node @5@, i.e. outside the pair and disjoint from the pool.
 -}
 
 -- | A `Duplicate` actor: both secondary slots are padding.
-dupNode :: AddressNumber -> AddressNumber -> LoadedNode 2 Def.AgentSimpleLambda
-dupNode = mkNode Def.DuplicateLabel emptySecs
+dupNode :: AddressNumber -> AddressNumber -> LoadedNode 2 Lam.LambdaLabels
+dupNode = mkNode Lam.DuplicateLabel emptySecs
 
 -- | The other member of a `Duplicate` pair, with the given secondary connections.
 dupPartner ::
-  Def.AgentSimpleLambda ->
+  Lam.LambdaLabels ->
   AddressNumber ->
   AddressNumber ->
   C.Vec 2 (Maybe (Connection 2)) ->
-  LoadedNode 2 Def.AgentSimpleLambda
+  LoadedNode 2 Lam.LambdaLabels
 dupPartner lbl addr partnerAddr secs = mkNode lbl secs addr partnerAddr
 
 -- | An `Erase` actor: arity 0, so both slots are padding `Nothing`.
-eraseNode :: AddressNumber -> AddressNumber -> LoadedNode 2 Def.AgentSimpleLambda
-eraseNode = mkNode Def.EraseLabel emptySecs
+eraseNode :: AddressNumber -> AddressNumber -> LoadedNode 2 Lam.LambdaLabels
+eraseNode = mkNode Lam.EraseLabel emptySecs
 
 -- | No secondary connection in either slot.
 emptySecs :: C.Vec 2 (Maybe (Connection 2))
@@ -71,7 +72,7 @@ two copies: @X@ is copied to the first two pool addresses and each of @X@'s
 secondary slots gets a `Duplicate` fan, whose primary absorbs that slot and
 whose two secondaries reach the copies' matching slots.
 -}
-dupExpectation :: Def.AgentSimpleLambda -> [LoadedNode 2 Def.AgentSimpleLambda]
+dupExpectation :: Lam.LambdaLabels -> [LoadedNode 2 Lam.LambdaLabels]
 dupExpectation copyLbl =
   [ LoadedNode
       ( Node
@@ -91,14 +92,14 @@ dupExpectation copyLbl =
       ( Node
           (Connected (Port 5 (Id 0)))
           (Just (Connected (Port 10 (Id 0))) C.:> Just (Connected (Port 11 (Id 0))) C.:> C.Nil)
-          Def.DuplicateLabel
+          Lam.DuplicateLabel
       )
       12
   , LoadedNode
       ( Node
           (Connected (Port 5 (Id 1)))
           (Just (Connected (Port 10 (Id 1))) C.:> Just (Connected (Port 11 (Id 1))) C.:> C.Nil)
-          Def.DuplicateLabel
+          Lam.DuplicateLabel
       )
       13
   ]
@@ -108,7 +109,7 @@ still wired to the fans, but a fan has nothing to absorb, so its primary stays
 `NotConnected`. This is the `EndFree, EndFresh` branch of `wire`
 ("INet.Edsl".@writeAcc@) reached through the `Duplicate` path.
 -}
-dupExpectationEmpty :: Def.AgentSimpleLambda -> [LoadedNode 2 Def.AgentSimpleLambda]
+dupExpectationEmpty :: Lam.LambdaLabels -> [LoadedNode 2 Lam.LambdaLabels]
 dupExpectationEmpty copyLbl =
   [ LoadedNode
       ( Node
@@ -128,14 +129,14 @@ dupExpectationEmpty copyLbl =
       ( Node
           NotConnected
           (Just (Connected (Port 10 (Id 0))) C.:> Just (Connected (Port 11 (Id 0))) C.:> C.Nil)
-          Def.DuplicateLabel
+          Lam.DuplicateLabel
       )
       12
   , LoadedNode
       ( Node
           NotConnected
           (Just (Connected (Port 10 (Id 1))) C.:> Just (Connected (Port 11 (Id 1))) C.:> C.Nil)
-          Def.DuplicateLabel
+          Lam.DuplicateLabel
       )
       13
   ]
@@ -151,11 +152,11 @@ reduceDuplicateAbstract =
   testCase "Duplicate >< Abstract: two copies, two fans" $
     assertRuleResult actNodes expectedNodes actEdges expectedEdges
  where
-  res :: ReduceRuleResult 4 2 2 Def.AgentSimpleLambda
-  res = makeReduction (freeVec4Full 10 11 12 13) (dupNode 0 1) (dupPartner Def.AbstractLabel 1 0 dupTargetSecs)
+  res :: ReduceRuleResult 4 2 2 Lam.LambdaLabels
+  res = makeReduction (freeVec4Full 10 11 12 13) (dupNode 0 1) (dupPartner Lam.AbstractLabel 1 0 dupTargetSecs)
   actNodes = normNodesDef res
   actEdges = normEdges res
-  expectedNodes = dupExpectation Def.AbstractLabel
+  expectedNodes = dupExpectation Lam.AbstractLabel
   expectedEdges = []
 
 {- | `Duplicate >< Apply`: same shape as the `Abstract` case — the copy agent is
@@ -167,11 +168,11 @@ reduceDuplicateApply =
   testCase "Duplicate >< Apply: two apply copies, two fans" $
     assertRuleResult actNodes expectedNodes actEdges expectedEdges
  where
-  res :: ReduceRuleResult 4 2 2 Def.AgentSimpleLambda
-  res = makeReduction (freeVec4Full 10 11 12 13) (dupNode 0 1) (dupPartner Def.ApplyLabel 1 0 dupTargetSecs)
+  res :: ReduceRuleResult 4 2 2 Lam.LambdaLabels
+  res = makeReduction (freeVec4Full 10 11 12 13) (dupNode 0 1) (dupPartner Lam.ApplyLabel 1 0 dupTargetSecs)
   actNodes = normNodesDef res
   actEdges = normEdges res
-  expectedNodes = dupExpectation Def.ApplyLabel
+  expectedNodes = dupExpectation Lam.ApplyLabel
   expectedEdges = []
 
 {- | Mirrored dispatch (`Apply >< Duplicate`): the rule body is called with the
@@ -183,11 +184,11 @@ reduceApplyDuplicate =
   testCase "Apply >< Duplicate: two apply copies, two fans" $
     assertRuleResult actNodes expectedNodes actEdges expectedEdges
  where
-  res :: ReduceRuleResult 4 2 2 Def.AgentSimpleLambda
-  res = makeReduction (freeVec4Full 10 11 12 13) (dupPartner Def.ApplyLabel 0 1 dupTargetSecs) (dupNode 1 0)
+  res :: ReduceRuleResult 4 2 2 Lam.LambdaLabels
+  res = makeReduction (freeVec4Full 10 11 12 13) (dupPartner Lam.ApplyLabel 0 1 dupTargetSecs) (dupNode 1 0)
   actNodes = normNodesDef res
   actEdges = normEdges res
-  expectedNodes = dupExpectation Def.ApplyLabel
+  expectedNodes = dupExpectation Lam.ApplyLabel
   expectedEdges = []
 
 -- | Mirrored dispatch (`Abstract >< Duplicate`), otherwise as `reduceDuplicateAbstract`.
@@ -196,11 +197,11 @@ reduceAbstractDuplicate =
   testCase "Abstract >< Duplicate: two copies, two fans" $
     assertRuleResult actNodes expectedNodes actEdges expectedEdges
  where
-  res :: ReduceRuleResult 4 2 2 Def.AgentSimpleLambda
-  res = makeReduction (freeVec4Full 10 11 12 13) (dupPartner Def.AbstractLabel 0 1 dupTargetSecs) (dupNode 1 0)
+  res :: ReduceRuleResult 4 2 2 Lam.LambdaLabels
+  res = makeReduction (freeVec4Full 10 11 12 13) (dupPartner Lam.AbstractLabel 0 1 dupTargetSecs) (dupNode 1 0)
   actNodes = normNodesDef res
   actEdges = normEdges res
-  expectedNodes = dupExpectation Def.AbstractLabel
+  expectedNodes = dupExpectation Lam.AbstractLabel
   expectedEdges = []
 
 {- | `Duplicate >< Abstract` with an empty partner: both copies and both fans
@@ -212,11 +213,11 @@ reduceDuplicateAbstractEmpty =
   testCase "Duplicate >< Abstract with no arguments: unreachable copies and fans" $
     assertRuleResult actNodes expectedNodes actEdges expectedEdges
  where
-  res :: ReduceRuleResult 4 2 2 Def.AgentSimpleLambda
-  res = makeReduction (freeVec4Full 10 11 12 13) (dupNode 0 1) (dupPartner Def.AbstractLabel 1 0 emptySecs)
+  res :: ReduceRuleResult 4 2 2 Lam.LambdaLabels
+  res = makeReduction (freeVec4Full 10 11 12 13) (dupNode 0 1) (dupPartner Lam.AbstractLabel 1 0 emptySecs)
   actNodes = normNodesDef res
   actEdges = normEdges res
-  expectedNodes = dupExpectationEmpty Def.AbstractLabel
+  expectedNodes = dupExpectationEmpty Lam.AbstractLabel
   expectedEdges = []
 
 -- | Erase rules fired by a `Duplicate`: both its slots are padding, so two fresh erasers are allocated with unconnected primaries.
@@ -228,13 +229,13 @@ reduceEraseDuplicate =
     actNodes @?= expectedNodes
     actEdges @?= expectedEdges
  where
-  res :: ReduceRuleResult 4 2 2 Def.AgentSimpleLambda
+  res :: ReduceRuleResult 4 2 2 Lam.LambdaLabels
   res = makeReduction (freeVec4 10 11) (dupNode 0 1) (eraseNode 1 0)
   actNodes = normNodesDef res
   actEdges = normEdges res
   expectedNodes =
-    [ LoadedNode (Node NotConnected (Nothing C.:> Nothing C.:> C.Nil) Def.EraseLabel) 10
-    , LoadedNode (Node NotConnected (Nothing C.:> Nothing C.:> C.Nil) Def.EraseLabel) 11
+    [ LoadedNode (Node NotConnected (Nothing C.:> Nothing C.:> C.Nil) Lam.EraseLabel) 10
+    , LoadedNode (Node NotConnected (Nothing C.:> Nothing C.:> C.Nil) Lam.EraseLabel) 11
     ]
   expectedEdges = []
 
@@ -247,13 +248,13 @@ reduceDuplicateErase =
     actNodes @?= expectedNodes
     actEdges @?= expectedEdges
  where
-  res :: ReduceRuleResult 4 2 2 Def.AgentSimpleLambda
+  res :: ReduceRuleResult 4 2 2 Lam.LambdaLabels
   res = makeReduction (freeVec4 10 11) (eraseNode 0 1) (dupNode 1 0)
   actNodes = normNodesDef res
   actEdges = normEdges res
   expectedNodes =
-    [ LoadedNode (Node NotConnected (Nothing C.:> Nothing C.:> C.Nil) Def.EraseLabel) 10
-    , LoadedNode (Node NotConnected (Nothing C.:> Nothing C.:> C.Nil) Def.EraseLabel) 11
+    [ LoadedNode (Node NotConnected (Nothing C.:> Nothing C.:> C.Nil) Lam.EraseLabel) 10
+    , LoadedNode (Node NotConnected (Nothing C.:> Nothing C.:> C.Nil) Lam.EraseLabel) 11
     ]
   expectedEdges = []
 

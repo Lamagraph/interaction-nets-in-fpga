@@ -12,10 +12,9 @@ and erase-erase rules written by hand, each allocating at most 2 fresh cells.
 @topEntity@ synthesizes the EDSL set of "INet.Define" instead; this module is
 the independent reference its reductions are compared against.
 
-__Note__ the name @AgentSimpleLambda@ is used twice in the project for two
-/different/ types: this module's three-constructor type (@Apply@, @Abstract@,
-@Erase@) and the four-constructor type of the same name in "INet.Define".
-@topEntity@ uses the "INet.Define" type.
+__Note__ the EDSL set that @topEntity@ uses is a different type:
+@LambdaLabels@ (four constructors, declared in "NetSpec.Examples.Lambda").
+Do not confuse it with this module's three-constructor type.
 -}
 module Core.Concrete.ReduceRulesLambda where
 

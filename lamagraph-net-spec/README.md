@@ -31,11 +31,11 @@ representation.
 - `src/NetSpec/Examples/Peano.hs` — Peano-arithmetic example nets
   (`Zero`/`Succ`/`Add`): the subprograms, the ported backend nets, and a
   composition demo — finished `Config` values that will feed both backends.
-- `src/NetSpec/Examples/Lambda.hs` — lambda-calculus example nets
-  (`Apply`/`Abstract`/`Erase`/`Duplicate`, the full alphabet matching
-  core's `AgentSimpleLambda`): the subprograms, the ported backend net,
-  a composition demo, and the spec-level rule bodies (the shared
-  `betaBody`).
+- `src/NetSpec/Examples/Lambda.hs` — the lambda-calculus agent set
+  (`LambdaLabels`: `Apply`/`Abstract`/`Erase`/`Duplicate`, the full
+  alphabet shared with core's `INet` instance) and example nets: the
+  subprograms, the ported backend net, a composition demo, and the
+  spec-level rule bodies (the shared `betaBody`).
 - `tests/` — test suite (tasty).
 - `lamagraph-net-spec.cabal` — package descriptor.
 - `hie.yaml` — IDE cradle.

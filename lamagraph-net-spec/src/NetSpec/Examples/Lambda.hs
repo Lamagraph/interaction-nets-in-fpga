@@ -15,9 +15,10 @@ over the "NetSpec.Rule" 'RuleBackend' class and instantiated by each
 backend ('betaBody' for now, the rest of the alphabet to follow).
 
 Agent set: @Apply@ (arity 2), @Abstract@ (arity 2), @Erase@ (arity 0),
-@Duplicate@ (arity 2) — the full lambda alphabet, matching core's
-@AgentSimpleLambda@: the shared set for both backends. Port semantics,
-per the core beta rule (and the compiler's @lLambdaRule@):
+@Duplicate@ (arity 2) — the full lambda alphabet; this is the shared agent
+set for both backends (core's @INet@ instance in "INet.Define" uses it
+directly). Port semantics, per the core beta rule (and the compiler's
+@lLambdaRule@):
 
 * @Apply(result, arg)@: auxiliary port 0 is the result, auxiliary port
   1 is the argument, and the principal port is the function.
@@ -43,7 +44,7 @@ same fixed name (the name 'declareAgents' generates); import them
 qualified when both are in scope.
 -}
 module NetSpec.Examples.Lambda (
-  LambdaLabels,
+  LambdaLabels (..),
   AgentKind (..),
   Agent (..),
   T,

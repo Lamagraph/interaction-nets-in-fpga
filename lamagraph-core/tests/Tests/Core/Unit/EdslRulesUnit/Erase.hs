@@ -14,7 +14,8 @@ module Tests.Core.Unit.EdslRulesUnit.Erase (
 
 import qualified Clash.Prelude as C
 import Core.Node
-import qualified INet.Define as Def
+import qualified INet.Define as Def ()
+import qualified NetSpec.Examples.Lambda as Lam
 import Test.Tasty
 import Test.Tasty.HUnit (testCase, (@?=))
 import Prelude
@@ -35,8 +36,8 @@ reduceEpsAppToId =
   (lN, rN) = pairEpsAppToId
   (actEdges, actNodes) = edsOf (freeVec4 6 5) (lN, rN)
   expectedNodes =
-    [ LoadedNode (Node (Connected (Port 2 (Id 1))) (void C.:> void C.:> C.Nil) Def.EraseLabel) 6
-    , LoadedNode (Node (Connected (Port 2 (Id 0))) (void C.:> void C.:> C.Nil) Def.EraseLabel) 5
+    [ LoadedNode (Node (Connected (Port 2 (Id 1))) (void C.:> void C.:> C.Nil) Lam.EraseLabel) 6
+    , LoadedNode (Node (Connected (Port 2 (Id 0))) (void C.:> void C.:> C.Nil) Lam.EraseLabel) 5
     ]
   void = Nothing
 
@@ -52,8 +53,8 @@ reduceEpsAppToIdSimple =
   (lN, rN) = pairEpsAppToIdSimple
   (actEdges, actNodes) = edsOf (freeVec4 4 3) (lN, rN)
   expectedNodes =
-    [ LoadedNode (Node NotConnected (void C.:> void C.:> C.Nil) Def.EraseLabel) 4
-    , LoadedNode (Node (Connected (Port 0 Primary)) (void C.:> void C.:> C.Nil) Def.EraseLabel) 3
+    [ LoadedNode (Node NotConnected (void C.:> void C.:> C.Nil) Lam.EraseLabel) 4
+    , LoadedNode (Node (Connected (Port 0 Primary)) (void C.:> void C.:> C.Nil) Lam.EraseLabel) 3
     ]
   void = Nothing
 
@@ -67,8 +68,8 @@ reduceIdErase =
   (lN, rN) = pairIdErase
   (actEdges, actNodes) = edsOf (freeVec4 3 2) (lN, rN)
   expectedNodes =
-    [ LoadedNode (Node (Connected (Port 0 (Id 1))) (void C.:> void C.:> C.Nil) Def.EraseLabel) 3
-    , LoadedNode (Node (Connected (Port 0 (Id 0))) (void C.:> void C.:> C.Nil) Def.EraseLabel) 2
+    [ LoadedNode (Node (Connected (Port 0 (Id 1))) (void C.:> void C.:> C.Nil) Lam.EraseLabel) 3
+    , LoadedNode (Node (Connected (Port 0 (Id 0))) (void C.:> void C.:> C.Nil) Lam.EraseLabel) 2
     ]
   void = Nothing
 

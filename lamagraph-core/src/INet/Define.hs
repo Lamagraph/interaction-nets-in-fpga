@@ -1,12 +1,6 @@
 {-# LANGUAGE DataKinds #-}
-{-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE FlexibleContexts #-}
-{-# LANGUAGE FlexibleInstances #-}
-{-# LANGUAGE GADTs #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE ScopedTypeVariables #-}
-{-# LANGUAGE TypeApplications #-}
-{-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
 
@@ -14,19 +8,20 @@
 Module      : INet.Define
 Description : Worked example: the lambda-calculus agent set written with the EDSL
 
-This module is the example for "INet.Edsl": it declares the agent set
-@{Apply, Abstract, Erase, Duplicate}@ with one 'declareAgents' splice, writes
-the rules as builder bodies, and wires them into the
-@INet AgentSimpleLambda 4 2 2@ instance. That instance is what @topEntity@
-synthesizes; design, limits, and the relation to the hand-written reference
-set: @docs/edsl.md@.
+This module is the example for "INet.Edsl": it writes the rules of the lambda
+alphabet @{Apply, Abstract, Erase, Duplicate}@ as builder bodies and wires
+them into the @INet LambdaLabels 4 2 2@ instance. That instance is what
+@topEntity@ synthesizes; design, limits, and the relation to the hand-written
+reference set: @docs/edsl.md@.
 
-__Name collision.__ @AgentSimpleLambda@ here is the four-constructor type
-(@ApplyLabel@ … @DuplicateLabel@) of the four-address instance. The module
-"Core.Concrete.ReduceRulesLambda" declares a /different/ three-constructor
-@AgentSimpleLambda@ (@Apply@, @Abstract@, @Erase@) for the two-address
-reference instance kept for tests; the two are unrelated and there is no
-conversion between them.
+The agent set is declared once at the spec level in
+"NetSpec.Examples.Lambda" (@LambdaLabels@, the singletons @Apply@,
+@Abstract@, @Erase@, @Duplicate@) and imported here — the same declaration
+serves both backends. Do not confuse it with the three-constructor
+@AgentSimpleLambda@ (@Apply@, @Abstract@, @Erase@) of
+"Core.Concrete.ReduceRulesLambda", the hand-written two-address reference
+instance kept for processor-level tests; the two are unrelated and there is
+no conversion between them.
 
 == Why this agent set
 
@@ -122,30 +117,17 @@ import Clash.Prelude hiding (Index, imap, (:>))
 import Clash.Sized.Index (Index)
 import qualified Clash.Sized.Vector as Vec
 import INet.Edsl
-import INet.Edsl.Agents (declareAgentDocs, declareAgents)
 import INet.Edsl.Dispatch (declareINet, rule)
 import INet.Edsl.Instance ()
-import NetSpec.Examples.Lambda (betaBody)
+import NetSpec.Examples.Lambda (Agent (..), LambdaLabels (..), betaBody)
 
 -- ====================
 -- Agent set: {Apply, Abstract, Erase, Duplicate}
 -- ====================
 
-{- | Generate the flat runtime label @AgentSimpleLambda@ (stored in
-@Node._nodeType@; not to be confused with the same-named label type of
-"Core.Concrete.ReduceRulesLambda", see the module header), the promoted-tag
-enum, the kind-indexed arity family, the singleton GADT, and the
-@AgentLabel@ instances.
--}
-$( declareAgents
-     "AgentSimpleLambda"
-     [ ("Apply", 2)
-     , ("Abstract", 2)
-     , ("Erase", 0)
-     , ("Duplicate", 2)
-     ]
- )
-$(declareAgentDocs "AgentSimpleLambda")
+-- The set is declared at the spec level in "NetSpec.Examples.Lambda"
+-- (`LambdaLabels`, the singletons `Apply`/`Abstract`/`Erase`/`Duplicate`);
+-- this module imports it and is the hardware home of the `INet` instance.
 
 -- ====================
 -- Secondary-port indices for arity-2 agents
@@ -175,7 +157,7 @@ without lists or monadic folds, so the body stays synthesizable.
 eraseAnyBody ::
   forall partnerArity.
   Vec partnerArity PortPointer ->
-  RuleBuilder 2 4 2 AgentSimpleLambda ()
+  RuleBuilder 2 4 2 LambdaLabels ()
 eraseAnyBody ports = mapPorts ports $ \port -> do
   (addr, _) <- fresh Erase
   wire port (Main addr)
@@ -183,7 +165,7 @@ eraseAnyBody ports = mapPorts ports $ \port -> do
 {- | @Erase >< Erase@: two erasers annihilate. No nodes, no wires, no pool
 addresses; both agents have arity 0, so there is nothing to traverse.
 -}
-eraseEraseBody :: RuleBuilder 2 4 2 AgentSimpleLambda ()
+eraseEraseBody :: RuleBuilder 2 4 2 LambdaLabels ()
 eraseEraseBody = pure ()
 
 {- | Duplicate: @Duplicate >< X@ for @X@ in @{Apply, Abstract}@.
@@ -200,11 +182,11 @@ the erasure body.
 -}
 dupAnyBody ::
   forall copiedAgentKind.
-  (AgentLabel (Agent copiedAgentKind) AgentSimpleLambda) =>
+  (AgentLabel (Agent copiedAgentKind) LambdaLabels) =>
   Agent copiedAgentKind ->
   Vec 2 PortPointer ->
   Vec (AgentArityOf (Agent copiedAgentKind)) PortPointer ->
-  RuleBuilder 2 4 2 AgentSimpleLambda ()
+  RuleBuilder 2 4 2 LambdaLabels ()
 dupAnyBody copyAgent branchPorts xPorts = do
   (primA, copyA) <- fresh copyAgent
   (primB, copyB) <- fresh copyAgent
@@ -227,11 +209,11 @@ The mirrored orientation is derived by `mirrorSomeRule`; edge order follows the
 body's argument order. `ruleFromSecondaries` only feeds the two secondary-port
 vectors into the body; the type-level count @0@ is fixed by this signature.
 -}
-betaRule :: Rule 0 2 4 2 AgentSimpleLambda
+betaRule :: Rule 0 2 4 2 LambdaLabels
 betaRule = ruleFromSecondaries betaBody
 
 -- | Two erasers annihilate without creating or wiring anything.
-eraseEraseRule :: Rule 0 2 4 2 AgentSimpleLambda
+eraseEraseRule :: Rule 0 2 4 2 LambdaLabels
 eraseEraseRule = Rule $ \_ _ -> eraseEraseBody
 
 {- | Package the erasure body as a canonical @Erase >< X@ rule.
@@ -245,11 +227,11 @@ reversed pair @X >< Erase@ is derived by `ruleFor` mirroring, so there is no
 -}
 eraseRule ::
   forall partnerKind.
-  ( AgentLabel (Agent partnerKind) AgentSimpleLambda
+  ( AgentLabel (Agent partnerKind) LambdaLabels
   , AgentArityOf (Agent partnerKind) ~ 2
   ) =>
   Agent partnerKind ->
-  Rule (AgentArityOf (Agent partnerKind)) 2 4 2 AgentSimpleLambda
+  Rule (AgentArityOf (Agent partnerKind)) 2 4 2 LambdaLabels
 eraseRule _ = ruleFromSecondaries $ \_ rightPorts ->
   eraseAnyBody rightPorts
 
@@ -263,11 +245,11 @@ provide it. @X >< Duplicate@ is derived by `ruleFor` mirroring.
 -}
 duplicateRule ::
   forall copiedAgentKind.
-  ( AgentLabel (Agent copiedAgentKind) AgentSimpleLambda
+  ( AgentLabel (Agent copiedAgentKind) LambdaLabels
   , AgentArityOf (Agent copiedAgentKind) ~ 2
   ) =>
   Agent copiedAgentKind ->
-  Rule (2 + AgentArityOf (Agent copiedAgentKind)) 2 4 2 AgentSimpleLambda
+  Rule (2 + AgentArityOf (Agent copiedAgentKind)) 2 4 2 LambdaLabels
 duplicateRule copiedAgent =
   ruleFromSecondaries (dupAnyBody copiedAgent)
 
@@ -277,7 +259,7 @@ duplicateRule copiedAgent =
 no entry remains a runtime `errorX`.
 -}
 $( declareINet
-     "AgentSimpleLambda"
+     "LambdaLabels"
      4
      2
      2

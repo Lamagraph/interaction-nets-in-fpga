@@ -14,15 +14,16 @@ module Tests.Core.Unit.Common.Rule (
 import qualified Clash.Prelude as C
 import qualified Core.Concrete.ReduceRulesLambda as RW
 import Core.Node
-import qualified INet.Define as Def
+import qualified INet.Define as Def ()
 import INet.Net (INet (makeReduction), ReduceRuleResult)
+import qualified NetSpec.Examples.Lambda as Lam
 import Tests.Core.Unit.Common.Normalize (normEdges, normNodesDef, toDef)
 import Prelude
 
 -- | Active pair extracted from a fixture, relabeled to the EDSL label set.
 rwPair ::
   (LoadedNode 2 RW.AgentSimpleLambda, LoadedNode 2 RW.AgentSimpleLambda) ->
-  (LoadedNode 2 Def.AgentSimpleLambda, LoadedNode 2 Def.AgentSimpleLambda)
+  (LoadedNode 2 Lam.LambdaLabels, LoadedNode 2 Lam.LambdaLabels)
 rwPair (LoadedNode (Node pr secs lbl) a, LoadedNode (Node pr' secs' lbl') a') =
   ( LoadedNode (Node pr secs (toDef lbl)) a
   , LoadedNode (Node pr' secs' (toDef lbl')) a'
@@ -32,11 +33,11 @@ rwPair (LoadedNode (Node pr secs lbl) a, LoadedNode (Node pr' secs' lbl') a') =
 edsOf ::
   C.Vec 4 (Maybe AddressNumber) ->
   (LoadedNode 2 RW.AgentSimpleLambda, LoadedNode 2 RW.AgentSimpleLambda) ->
-  ([Edge 2], [LoadedNode 2 Def.AgentSimpleLambda])
+  ([Edge 2], [LoadedNode 2 Lam.LambdaLabels])
 edsOf freePool (lN, rN) = (edges, nodes)
  where
   (lN', rN') = rwPair (lN, rN)
-  res :: ReduceRuleResult 4 2 2 Def.AgentSimpleLambda
+  res :: ReduceRuleResult 4 2 2 Lam.LambdaLabels
   res = makeReduction freePool lN' rN'
   edges = normEdges res
   nodes = normNodesDef res
