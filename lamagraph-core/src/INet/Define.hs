@@ -222,7 +222,7 @@ dupAnyBody copyAgent branchPorts xPorts = do
 
 {- | Beta creates no nodes: the spec-level body
 ("NetSpec.Examples.Lambda" 'betaBody'), written once over the
-"NetSpec.Rule" 'RuleBackend' class, only connects the two port vectors.
+"NetSpec.Rule" 'NetSpec.Rule.RuleBackend' class, only connects the two port vectors.
 The mirrored orientation is derived by `mirrorSomeRule`; edge order follows the
 body's argument order. `ruleFromSecondaries` only feeds the two secondary-port
 vectors into the body; the type-level count @0@ is fixed by this signature.
