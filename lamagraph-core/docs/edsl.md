@@ -183,6 +183,14 @@ class returns the principal port as a port.
 the shared one. The remaining bodies (`eraseAnyBody`, `dupAnyBody`) will
 follow; until then they stay local to `INet.Define`.
 
+**Synthesis gate.** The class-based body synthesizes: `topEntity` (the
+`INet AgentSimpleLambda 4 2 2` instance of `INet.Define`, carrying the
+spec-level `betaBody`) elaborates to SystemVerilog with the `clash` driver
+(`clash --systemverilog src/Core/Core.hs`, Clash 1.8.2) — verified on
+commit `be2a796`, netlist generation completed without errors and the full
+test suite is green. The only warning is the pre-existing `integerToInt#`
+primitive note, unrelated to the rule bodies.
+
 ### Conventions and invariants a body must respect
 
 Each is explained where it is enforced or relied upon:
