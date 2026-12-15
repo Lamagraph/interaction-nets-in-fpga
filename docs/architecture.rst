@@ -163,6 +163,11 @@ Hardware-agnostic interaction-net IR. Sits below ``lamagraph-core`` and
        merge wires, ``interface`` to declare the open ports) over the
        accumulated configuration (a thin layer over ``composeInto`` and
        ``connectWires``).
+   * - ``src/NetSpec/Rule.hs``
+     - The hardware-agnostic rule EDSL: the ``RuleBackend`` class (``Port``,
+       ``fresh``, ``wire``, ``mapPorts``) a rule body is polymorphic over;
+       bodies keep their natural type-level arity types (no uniform body
+       type, no arity padding).
    * - ``src/NetSpec/Examples/Peano.hs``
      - Peano-arithmetic example nets (``Zero``/``Succ``/``Add``): the
        subprograms, the ported backend nets, and a composition demo —

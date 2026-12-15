@@ -92,6 +92,7 @@ library
     NetSpec.Config
     NetSpec.Examples.Lambda
     NetSpec.Examples.Peano
+    NetSpec.Rule
     NetSpec.Validate
   default-language: Haskell2010
 
@@ -108,8 +109,10 @@ test-suite test-library
     Tests.NetSpec.Config
     Tests.NetSpec.Examples.Lambda
     Tests.NetSpec.Examples.Peano
+    Tests.NetSpec.Rule
     Tests.NetSpec.Validate
   build-depends:
     lamagraph-net-spec,
+    mtl,
     tasty >= 1.2 && < 1.6,
     tasty-hunit
