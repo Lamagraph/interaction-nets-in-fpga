@@ -11,7 +11,7 @@ Defines what a concrete agent set must provide to drive the generic reducer
 in "Core.Reducer": how many free cell addresses a rule pair will consume and
 how to build the reduction result for an active pair. Two rule sets exist:
 the EDSL-generated instance @INet LambdaLabels 4 2 2@ in "INet.Define"
-(agent set declared in "NetSpec.Examples.Lambda"; used by @topEntity@) and
+(agent set declared in "NetSpec.Lambda"; used by @topEntity@) and
 the hand-written instance @INet AgentSimpleLambda 2 2 2@ in
 "Core.Concrete.ReduceRulesLambda" (kept as the reference for the
 processor-level tests).

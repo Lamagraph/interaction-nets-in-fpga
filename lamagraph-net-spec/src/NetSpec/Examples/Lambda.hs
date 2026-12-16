@@ -1,7 +1,3 @@
-{-# LANGUAGE FlexibleInstances #-}
-{-# LANGUAGE GADTs #-}
-{-# LANGUAGE MultiParamTypeClasses #-}
-
 {- |
 Module      : NetSpec.Examples.Lambda
 Description : Lambda-calculus example nets for both backends
@@ -9,25 +5,11 @@ Description : Lambda-calculus example nets for both backends
 Specification-level examples in the net IR: finished configuration
 values, no reduction, no backend runs. These nets are the single
 source that will later feed both backends (the software interpreter and
-the Clash hardware) through their respective bridges. The module also
-holds the spec-level rule bodies of the lambda alphabet, written once
-over the "NetSpec.Rule" 'RuleBackend' class and instantiated by each
-backend ('betaBody' for now, the rest of the alphabet to follow).
+the Clash hardware) through their respective bridges.
 
-Agent set: @Apply@ (arity 2), @Abstract@ (arity 2), @Erase@ (arity 0),
-@Duplicate@ (arity 2) — the full lambda alphabet; this is the shared agent
-set for both backends (core's @INet@ instance in "INet.Define" uses it
-directly). Port semantics, per the core beta rule (and the compiler's
-@lLambdaRule@):
-
-* @Apply(result, arg)@: auxiliary port 0 is the result, auxiliary port
-  1 is the argument, and the principal port is the function.
-* @Abstract(var, body)@: auxiliary port 0 is the variable, auxiliary
-  port 1 is the body, and the principal port is the lambda term.
-* @Erase@ is the erasing term (bottom); erasure propagates through
-  every connection.
-* @Duplicate(copy0, copy1)@ is a fan: the principal port is the source
-  wire, the two auxiliary ports are the copies.
+The agent set and the rule alphabet live in "NetSpec.Lambda" (the shared
+@LambdaLabels@ set, the spec-level rule bodies, and the rule table); import
+them from there.
 
 The subprograms ('identity', 'applySub') are the building blocks for
 composition with the "NetSpec.Build" builder; 'selfApplyIdentity' and
@@ -38,15 +20,11 @@ The builder's 'build' unwraps the error with an explicit message: the
 compositions are statically valid, so the failure branch is
 unreachable.
 
-Both example modules ("NetSpec.Examples.Peano" and
-"NetSpec.Examples.Lambda") export an @Agent@ singleton GADT under the
-same fixed name (the name 'declareAgents' generates); import them
-qualified when both are in scope.
+"NetSpec.Examples.Peano" declares its own agent set and exports an @Agent@
+singleton GADT under the same fixed name that "NetSpec.Lambda" exports;
+import the two modules qualified when both are in scope.
 -}
 module NetSpec.Examples.Lambda (
-  LambdaLabels (..),
-  AgentKind (..),
-  Agent (..),
   T,
   apply,
   abstract,
@@ -62,23 +40,10 @@ module NetSpec.Examples.Lambda (
 ) where
 
 import Clash.Prelude (Vec (Nil, (:>)))
-import qualified Clash.Sized.Vector as Vec
-import NetSpec.Agents (AgentLabel (..))
-import NetSpec.Agents.TH (declareAgentDocs, declareAgents)
 import NetSpec.Build (build, connect, interface, newNode)
 import NetSpec.Config (Config (..), Term (..))
-import NetSpec.Rule (RuleBackend (..))
+import NetSpec.Lambda (Agent (..), AgentKind (..), LambdaLabels (..), betaBody)
 import Prelude
-
-$( declareAgents
-     "LambdaLabels"
-     [ ("Apply", 2)
-     , ("Abstract", 2)
-     , ("Erase", 0)
-     , ("Duplicate", 2)
-     ]
- )
-$(declareAgentDocs "LambdaLabels")
 
 -- | Terms of the lambda-calculus agent set.
 type T = Term Agent LambdaLabels
@@ -154,13 +119,3 @@ composedSelfApplyIdentity = build $ do
   [res, arg, fn] <- newNode applySub
   connect fn fnId
   interface [res, arg]
-
-{- | Beta: @Apply >< Abstract@, hardware-agnostic.
-
-Connects the two connections leaving the applied function's secondary
-slots to the two leaving the abstraction's, pairwise; nothing is
-created. Written once at the spec level over the 'RuleBackend' class:
-each backend instantiates it for its own monad and port type.
--}
-betaBody :: forall m. (Monad m, RuleBackend m) => Vec 2 (Port m) -> Vec 2 (Port m) -> m ()
-betaBody leftPorts rightPorts = mapPorts (Vec.zip leftPorts rightPorts) (uncurry wire)

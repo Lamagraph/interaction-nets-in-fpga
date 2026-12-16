@@ -167,6 +167,7 @@ test-suite test-library
     Tests.Core.Unit.Symmetry
   build-depends:
     lamagraph-core,
+    lamagraph-net-spec,
     QuickCheck,
     clash-prelude-hedgehog,
     hedgehog,

@@ -24,7 +24,7 @@ import qualified Core.Concrete.ReduceRulesLambda as RW
 import Core.Node
 import Data.Maybe (catMaybes, mapMaybe)
 import INet.Net (ReduceRuleResult (..))
-import qualified NetSpec.Examples.Lambda as Lam
+import qualified NetSpec.Lambda as Lam
 import Prelude
 
 -- | Project a `ReduceRuleResult` onto the list of its real edges.

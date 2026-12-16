@@ -92,6 +92,7 @@ library
     NetSpec.Config
     NetSpec.Examples.Lambda
     NetSpec.Examples.Peano
+    NetSpec.Lambda
     NetSpec.Rule
     NetSpec.Validate
   default-language: Haskell2010

@@ -241,8 +241,7 @@ right pair members to the body.
 
 Keeping the body separate from this wrapper is deliberate:
 
-* the body is the named, testable graph rewrite (@eraseAnyBody@,
-  @dupAnyBody@ in "INet.Define", @betaBody@ in "NetSpec.Examples.Lambda");
+* the body is the named, testable graph rewrite (@eraseAnyBody@, @dupAnyBody@, @betaBody@ in "NetSpec.Lambda");
 * the wrapper fixes the type-level count and instantiates the agent singleton;
 * the reversed orientation is derived by 'mirrorSomeRule', so no mirrored
   wrapper is needed.

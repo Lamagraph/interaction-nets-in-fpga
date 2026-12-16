@@ -8,6 +8,7 @@ module Tests.NetSpec.Examples.Lambda (lambdaExampleTests) where
 import NetSpec.Assembler (PortKind (..), PortSite (..), freePorts)
 import NetSpec.Config (Config (..), SomeAgent (..), Term (..))
 import NetSpec.Examples.Lambda
+import NetSpec.Lambda (Agent (Apply))
 import NetSpec.Validate (freeNames, validate)
 import Test.Tasty
 import Test.Tasty.HUnit

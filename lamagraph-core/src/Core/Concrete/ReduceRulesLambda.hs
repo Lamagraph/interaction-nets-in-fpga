@@ -13,7 +13,7 @@ and erase-erase rules written by hand, each allocating at most 2 fresh cells.
 the independent reference its reductions are compared against.
 
 __Note__ the EDSL set that @topEntity@ uses is a different type:
-@LambdaLabels@ (four constructors, declared in "NetSpec.Examples.Lambda").
+@LambdaLabels@ (four constructors, declared in "NetSpec.Lambda").
 Do not confuse it with this module's three-constructor type.
 -}
 module Core.Concrete.ReduceRulesLambda where

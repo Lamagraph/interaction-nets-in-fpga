@@ -20,7 +20,7 @@ import qualified Core.Concrete.ReduceRulesLambda as RW
 import Core.Node
 import qualified INet.Define as Def ()
 import INet.Net (INet (getAddressesAllocationCount, makeReduction), ReduceRuleResult)
-import qualified NetSpec.Examples.Lambda as Lam
+import qualified NetSpec.Lambda as Lam
 import Test.Tasty
 import Test.Tasty.HUnit (testCase, (@?=))
 import Prelude

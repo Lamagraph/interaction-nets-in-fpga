@@ -17,7 +17,7 @@ import Core.MemoryManager.MemoryManager
 import Core.Node
 import qualified INet.Define as Def ()
 import INet.Net
-import qualified NetSpec.Examples.Lambda as Lam
+import qualified NetSpec.Lambda as Lam
 import Test.Tasty
 import Test.Tasty.HUnit
 import Tests.Core.Unit.Common.Assert (assertDump)

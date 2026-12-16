@@ -50,7 +50,7 @@ import qualified Hedgehog.Gen as Gen
 import qualified Hedgehog.Range as Range
 import qualified INet.Define as Def ()
 import INet.Net (INet (makeReduction), ReduceRuleResult)
-import qualified NetSpec.Examples.Lambda as Lam
+import qualified NetSpec.Lambda as Lam
 import Test.Tasty
 import Test.Tasty.Hedgehog
 import Prelude

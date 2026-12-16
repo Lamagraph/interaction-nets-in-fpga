@@ -29,10 +29,9 @@ The builder's 'build' unwraps the error with an explicit message: the
 compositions are statically valid, so the failure branch is
 unreachable.
 
-Both example modules ("NetSpec.Examples.Peano" and
-"NetSpec.Examples.Lambda") export an @Agent@ singleton GADT under the
-same fixed name (the name 'declareAgents' generates); import them
-qualified when both are in scope.
+"NetSpec.Lambda" exports the lambda-calculus @Agent@ singleton GADT
+under the same fixed name (the name 'declareAgents' generates); import
+the two modules qualified when both are in scope.
 -}
 module NetSpec.Examples.Peano (
   PeanoLabels,

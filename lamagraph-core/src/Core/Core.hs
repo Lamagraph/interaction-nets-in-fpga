@@ -8,7 +8,7 @@ Closes the hardware loop: `logicBroad` instantiates the CPU FSM ("Core.CPU")
 together with a @blockRam@ holding the net, and feeds each cycle's RAM read
 data back as the next cycle's CPU input. @topEntity@ fixes all parameters —
 2 secondary ports, 4 nodes (the EDSL rule set's ceiling), 2 edges, the
-`LambdaLabels` label set declared in "NetSpec.Examples.Lambda" — the initial
+`LambdaLabels` label set declared in "NetSpec.Lambda" — the initial
 net (`initialIdApplyToIdNodeWith` with the spec labels, the fixture
 \((\lambda x. x)(\lambda y. y)\)), its @MemoryManager@ and root node address 0.
 
@@ -29,7 +29,7 @@ import Core.MemoryManager.MemoryManager
 import Core.Node
 import INet.Define ()
 import INet.Net
-import NetSpec.Examples.Lambda (LambdaLabels (AbstractLabel, ApplyLabel, EraseLabel))
+import NetSpec.Lambda (LambdaLabels (AbstractLabel, ApplyLabel, EraseLabel))
 
 {- | One reduction processor: CPU FSM plus the RAM with the net.
 
@@ -74,7 +74,7 @@ logicBroad initialNet initialRootNodeAddress initialMemoryManager = _nextRootNod
 
 {- | Synthesizable top level: net \((\lambda x. x)(\lambda y. y)\) on the
 @LambdaLabels@ rule set of "INet.Define" (agent set declared in
-"NetSpec.Examples.Lambda"). Returns the root node address stream (fixed at 0
+"NetSpec.Lambda"). Returns the root node address stream (fixed at 0
 during the initial cycles of the FSM).
 
 The node ceiling is 4 because the EDSL set's duplicator rules allocate up to

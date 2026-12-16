@@ -16,7 +16,7 @@ import qualified Core.Concrete.ReduceRulesLambda as RW
 import Core.Node
 import qualified INet.Define as Def ()
 import INet.Net (INet (makeReduction), ReduceRuleResult)
-import qualified NetSpec.Examples.Lambda as Lam
+import qualified NetSpec.Lambda as Lam
 import Tests.Core.Unit.Common.Normalize (normEdges, normNodesDef, toDef)
 import Prelude
 

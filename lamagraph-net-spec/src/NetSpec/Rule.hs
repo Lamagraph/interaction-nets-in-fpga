@@ -26,9 +26,12 @@ port.
 -}
 module NetSpec.Rule (
   RuleBackend (..),
+  RuleDecl (..),
+  rule,
 ) where
 
 import Clash.Prelude (KnownNat, Type, Vec)
+import Language.Haskell.TH (Exp, Q)
 import NetSpec.Agents (AgentLabel (AgentArityOf))
 import Prelude
 
@@ -78,3 +81,25 @@ class (Monad m) => RuleBackend m where
     traverse them in one pass.
   -}
   mapPorts :: forall n a. (KnownNat n) => Vec n a -> (a -> m ()) -> m ()
+
+{- | One rule-table entry: the left and right runtime label names (without
+the @Label@ suffix), the number of fresh nodes the rule creates, and the
+quoted spec-level body.
+
+The table is the single source of truth for the rule set: the hardware
+generator (`INet.Edsl.Dispatch.declareINet`, spliced where the @INet@
+instance lives) and the software dispatch (the compiler rule table) expand
+the same list, so each rule is written once. @rdAlloc@ is the value the
+backend allocation-count lookup must return for the pair — the number of
+addresses the body actually takes from the pool.
+-}
+data RuleDecl = RuleDecl
+  { rdLeft :: String
+  , rdRight :: String
+  , rdAlloc :: Integer
+  , rdBody :: Q Exp
+  }
+
+-- | Smart constructor for a @RuleDecl@.
+rule :: String -> String -> Integer -> Q Exp -> RuleDecl
+rule = RuleDecl

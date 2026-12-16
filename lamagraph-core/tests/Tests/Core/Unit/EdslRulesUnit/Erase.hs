@@ -15,7 +15,7 @@ module Tests.Core.Unit.EdslRulesUnit.Erase (
 import qualified Clash.Prelude as C
 import Core.Node
 import qualified INet.Define as Def ()
-import qualified NetSpec.Examples.Lambda as Lam
+import qualified NetSpec.Lambda as Lam
 import Test.Tasty
 import Test.Tasty.HUnit (testCase, (@?=))
 import Prelude
