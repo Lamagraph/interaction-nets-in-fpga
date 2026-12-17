@@ -9,6 +9,7 @@ import Data.List.NonEmpty.Extra qualified as NE
 import Data.Map.Strict qualified as Map
 import UnliftIO
 
+import Lamagraph.Compiler.Nets.RuleEdsl (RuleTable)
 import Lamagraph.Compiler.Nets.Types
 import Lamagraph.Compiler.Nets.Utils
 
@@ -22,18 +23,21 @@ import Lamagraph.Compiler.Nets.Utils
 -- If no more rules left, by propositions in [2], we know that we have a degenerate configuration and throw an exception.
 process ::
   (Show label, Typeable label) =>
-  Rule label ->
+  RuleTable label ->
   Configuration label ->
   (AnnTerm label, AnnTerm label) ->
   INsMachine (Configuration label)
-process rule conf@Configuration{phi} = \case
+process table conf@Configuration{phi} = \case
   (AnnTerm _ (Agent leftLabel leftAux), AnnTerm _ (Agent rightLabel rightAux)) -> do
     -- I
     env <- ask
     let reductionCounterVar = getReductionCounter env
     atomically $ modifyTVar' reductionCounterVar (+ 1)
-    (newStackTop, newPhiTop) <- rule leftLabel leftAux rightLabel rightAux
-    pure conf{phi = newPhiTop <> phi, threadState = Enlist newStackTop}
+    case table leftLabel leftAux rightLabel rightAux of
+      Nothing -> throwIO (CannotApplyAnyRuleException conf)
+      Just body -> do
+        (_, (newStackTop, newPhiTop)) <- runStateT body ([], Map.empty)
+        pure conf{phi = newPhiTop <> phi, threadState = Enlist newStackTop}
   (AnnTerm _ (Var x), AnnTerm _ (Var y)) ->
     processII1 conf x y -- II.1
       `whenNothing` processII2 conf x y -- II.2
@@ -65,7 +69,7 @@ We add markers ('Nothing's) to the stack, from the start 'Nothing' must be at th
 New pairs must be appended.
 Then if we encounter 'Nothing' we know that we've done all available reduction (inside one big reduction step) and must place 'Nothing' again at the end.
 -}
-reduceStep :: (Show label, Typeable label) => Rule label -> Configuration label -> INsMachine (Configuration label)
+reduceStep :: (Show label, Typeable label) => RuleTable label -> Configuration label -> INsMachine (Configuration label)
 -- This function implements rules T.1-4 from Table 1 in [2]
 reduceStep rule conf@Configuration{stack, cycles, threadState} = case threadState of
   -- T.1
@@ -91,7 +95,7 @@ reduceStep rule conf@Configuration{stack, cycles, threadState} = case threadStat
 
 -- | Looping version of 'reduceStep'. Works until 'stack' contains only 'Nothing' and 'threadState' is 'Delist'.
 reduce ::
-  (Show label, Typeable label) => Rule label -> Configuration label -> INsMachine (Configuration label)
+  (Show label, Typeable label) => RuleTable label -> Configuration label -> INsMachine (Configuration label)
 reduce rule = loopM helper
  where
   helper conf@Configuration{stack, threadState} = case (stack, threadState) of

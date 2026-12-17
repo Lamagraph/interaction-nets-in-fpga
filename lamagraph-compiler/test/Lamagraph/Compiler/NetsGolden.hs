@@ -10,6 +10,7 @@ import Test.Tasty.Golden
 import Lamagraph.Compiler.GoldenCommon
 import Lamagraph.Compiler.Nets.Processing
 import Lamagraph.Compiler.Nets.Reduction (reduce)
+import Lamagraph.Compiler.Nets.RuleEdsl (ruleToTable)
 import Lamagraph.Compiler.Nets.Types
 
 initialConfigurationGoldenDir :: FilePath
@@ -49,7 +50,7 @@ reducedConfigurationGolden = do
       , let resultFilename = reducedConfigurationGoldenDir </> (name ++ ".out")
       ]
  where
-  helper net rule = show . fst <$> runINsMachine (netToConfiguration net >>= reduce rule)
+  helper net rule = show . fst <$> runINsMachine (netToConfiguration net >>= reduce (ruleToTable rule))
 
 outNetGolden :: IO TestTree
 outNetGolden = do
@@ -61,4 +62,4 @@ outNetGolden = do
       , let resultFilename = outNetGoldenDir </> (name ++ ".out")
       ]
  where
-  helper net rule = show . fst <$> runINsMachine (netToConfiguration net >>= reduce rule >>= update >>= configurationToNet)
+  helper net rule = show . fst <$> runINsMachine (netToConfiguration net >>= reduce (ruleToTable rule) >>= update >>= configurationToNet)

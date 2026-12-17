@@ -29,6 +29,7 @@ import Lamagraph.Compiler.Nets.Encodings.LambdaCalculusCore
 import Lamagraph.Compiler.Nets.Encodings.TokenPassingCBV
 import Lamagraph.Compiler.Nets.Processing
 import Lamagraph.Compiler.Nets.Reduction
+import Lamagraph.Compiler.Nets.RuleEdsl (ruleToTable)
 import Lamagraph.Compiler.Nets.Types
 import Lamagraph.Compiler.Parser
 import Lamagraph.Compiler.Typechecker.Infer
@@ -85,7 +86,7 @@ lmlHelper rule lmlFile = do
   let binds = runMonadDesugar $ desugarLmlModule typedTree
   ((net, output), stats) <- runINsMachine $ do
     net <- coreBindsToTokenPassingCBV HashMap.empty [] [] binds
-    output <- netToConfiguration net >>= reduce rule >>= update >>= configurationToNet
+    output <- netToConfiguration net >>= reduce (ruleToTable rule) >>= update >>= configurationToNet
     pure (net, output)
   pure $ mkOutput net output (analyzeStats stats)
 
@@ -125,7 +126,7 @@ coreHelper rule binds = do
     runINsMachine $
       coreBindsToTokenPassingCBV HashMap.empty [] [] binds
         >>= netToConfiguration
-        >>= reduce rule
+        >>= reduce (ruleToTable rule)
         >>= update
         >>= configurationToNet
   pure $ mkOutput binds resultNet (analyzeStats stats)

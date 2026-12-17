@@ -2,8 +2,8 @@
 
 Hardware-agnostic interaction-net IR and the agent-set skeleton. Sits below
 `lamagraph-core` and `lamagraph-compiler` in the dependency graph: both
-backends consume the same agent declarations and, from here on, the same net
-representation.
+backends consume the same agent declarations, the same net representation,
+and the same rule tables.
 
 ## Layout
 
@@ -27,15 +27,19 @@ representation.
 - `src/NetSpec/Rule.hs` — the hardware-agnostic rule EDSL: the
   `RuleBackend` class (`Port`, `AgentSet`, `fresh`, `wire`, `mapPorts`)
   a rule body is polymorphic over; bodies keep their natural type-level
-  arity types.
+  arity types; `RuleDecl` + `rule` — the rule-table entry both backends
+  generate dispatch from.
+- `src/NetSpec/Lambda.hs` — the lambda-calculus rule alphabet over
+  `RuleBackend` (`betaBody`, `eraseAnyBody`, `eraseEraseBody`,
+  `eraseAgainst`, `dupAnyBody`), the `LambdaLabels` agent-set declaration,
+  and the `lambdaRules` table — the single source the core `INet`
+  instance and the software dispatch are both generated from.
 - `src/NetSpec/Examples/Peano.hs` — Peano-arithmetic example nets
   (`Zero`/`Succ`/`Add`): the subprograms, the ported backend nets, and a
   composition demo — finished `Config` values that will feed both backends.
-- `src/NetSpec/Examples/Lambda.hs` — the lambda-calculus agent set
-  (`LambdaLabels`: `Apply`/`Abstract`/`Erase`/`Duplicate`, the full
-  alphabet shared with core's `INet` instance) and example nets: the
-  subprograms, the ported backend net, a composition demo, and the
-  spec-level rule bodies (the shared `betaBody`).
+- `src/NetSpec/Examples/Lambda.hs` — example nets for the
+  lambda-calculus agent set (declared in `NetSpec.Lambda`): the
+  subprograms, the ported backend net, and a composition demo.
 - `tests/` — test suite (tasty).
 - `lamagraph-net-spec.cabal` — package descriptor.
 - `hie.yaml` — IDE cradle.

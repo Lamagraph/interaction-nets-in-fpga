@@ -8,6 +8,7 @@ import Lamagraph.Compiler.Eval.EvalGolden
 import Lamagraph.Compiler.Module.Eval.EvalModuleGolden
 import Lamagraph.Compiler.Module.Typechecker.TypecheckerModuleGolden
 import Lamagraph.Compiler.NetsGolden
+import Lamagraph.Compiler.NetsRuleEdsl
 import Lamagraph.Compiler.Parser.LexerTest
 import Lamagraph.Compiler.Parser.ParserRoundtrip
 import Lamagraph.Compiler.Parser.PrettyAstGolden
@@ -90,4 +91,5 @@ netsTest = do
       , tokenPassingCBVParallel
       , tokenPassingCBVCoreGolden
       , tokenPassingCBVParallelCoreGolden
+      , netsRuleEdslTests
       ]

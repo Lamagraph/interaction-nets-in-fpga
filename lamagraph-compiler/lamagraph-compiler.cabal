@@ -46,8 +46,10 @@ library
       Lamagraph.Compiler.Nets.Encodings.LambdaCalculusCore
       Lamagraph.Compiler.Nets.Encodings.TokenPassingCBV
       Lamagraph.Compiler.Nets.Examples
+      Lamagraph.Compiler.Nets.LambdaRules
       Lamagraph.Compiler.Nets.Processing
       Lamagraph.Compiler.Nets.Reduction
+      Lamagraph.Compiler.Nets.RuleEdsl
       Lamagraph.Compiler.Nets.Types
       Lamagraph.Compiler.Nets.Utils
       Lamagraph.Compiler.Parser
@@ -94,13 +96,16 @@ library
   build-depends:
       array
     , base >=4.7 && <5
+    , clash-prelude
     , extra
+    , lamagraph-net-spec
     , lens
     , mono-traversable
     , mtl
     , prettyprinter
     , relude
     , string-interpolate
+    , template-haskell
     , unliftio
   default-language: GHC2021
 
@@ -140,6 +145,7 @@ test-suite lamagraph-compiler-test
       Lamagraph.Compiler.Module.Eval.EvalModuleGolden
       Lamagraph.Compiler.Module.Typechecker.TypecheckerModuleGolden
       Lamagraph.Compiler.NetsGolden
+      Lamagraph.Compiler.NetsRuleEdsl
       Lamagraph.Compiler.Parser.LexerTest
       Lamagraph.Compiler.Parser.ParserRoundtrip
       Lamagraph.Compiler.Parser.PrettyAstGolden
@@ -163,6 +169,7 @@ test-suite lamagraph-compiler-test
     , filepath
     , hedgehog
     , lamagraph-compiler
+    , lamagraph-net-spec
     , lens
     , mono-traversable
     , mtl

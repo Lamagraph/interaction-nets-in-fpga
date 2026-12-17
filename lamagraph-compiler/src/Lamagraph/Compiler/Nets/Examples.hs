@@ -21,6 +21,7 @@ import UnliftIO
 
 import Lamagraph.Compiler.MonadFresh
 import Lamagraph.Compiler.Nets.Reduction
+import Lamagraph.Compiler.Nets.RuleEdsl (ruleToTable)
 import Lamagraph.Compiler.Nets.Types
 import Lamagraph.Compiler.Nets.Utils
 
@@ -48,7 +49,7 @@ peanoRule leftLabel leftAux rightLabel rightAux = case (leftLabel, rightLabel) o
   (l, r) -> throwString $ "Cant reduce " <> show l <> " and " <> show r
 
 peanoReduce :: Configuration Peano -> INsMachine (Configuration Peano)
-peanoReduce = reduceStep peanoRule
+peanoReduce = reduceStep (ruleToTable peanoRule)
 
 peanoNet1 :: Net Peano
 peanoNet1 = Net{equations = [(Agent Succ [Agent Zero []], Agent Add [Var 1, Var 2])], terms = [Var 1, Var 2]}
@@ -102,7 +103,7 @@ lLambdaRule leftLabel leftAux rightLabel rightAux = case (leftLabel, rightLabel)
   (l, r) -> throwString $ "Cant reduce " <> show l <> " and " <> show r
 
 lLambdaReduce :: Configuration LLambda -> INsMachine (Configuration LLambda)
-lLambdaReduce = reduceStep lLambdaRule
+lLambdaReduce = reduceStep (ruleToTable lLambdaRule)
 
 lLambdaNet1 :: Net LLambda
 lLambdaNet1 = Net{terms = [Var 1], equations = [(Agent Abs [Var 2, Var 2], Agent App [Var 1, Agent Abs [Var 3, Var 3]])]}

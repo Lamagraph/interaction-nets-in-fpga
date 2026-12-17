@@ -28,6 +28,7 @@ module Lamagraph.Compiler.Nets.Types (
   -- * Helper types
   INsMachine,
   runINsMachine,
+  INsEnv,
   INsException (..),
   HasReductionCounter (..),
   HasPreviousReductionCounter (..),

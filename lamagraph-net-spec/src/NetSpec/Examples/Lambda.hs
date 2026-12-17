@@ -42,7 +42,7 @@ module NetSpec.Examples.Lambda (
 import Clash.Prelude (Vec (Nil, (:>)))
 import NetSpec.Build (build, connect, interface, newNode)
 import NetSpec.Config (Config (..), Term (..))
-import NetSpec.Lambda (Agent (..), AgentKind (..), LambdaLabels (..), betaBody)
+import NetSpec.Lambda (Agent (..), LambdaLabels (..), betaBody)
 import Prelude
 
 -- | Terms of the lambda-calculus agent set.

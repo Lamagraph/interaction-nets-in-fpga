@@ -112,7 +112,10 @@ Haskell compiler for the LML language. Source lives under
    * - ``src/Lamagraph/Compiler/Nets/``
      - Net encodings and processing: ``Encodings/`` (lambda-calculus core,
        token-passing CBV), ``Reduction.hs``, ``Processing.hs``, ``Types.hs``,
-       ``Examples.hs``, ``Utils.hs``.
+       ``Examples.hs``, ``Utils.hs``, ``RuleEdsl.hs`` (the software
+       ``RuleBackend`` instance, the ``declareRuleTable`` generator, and the
+       legacy ``Rule`` adapter), ``LambdaRules.hs`` (the software lambda rule
+       table generated from ``NetSpec.Lambda``).
    * - ``src/Lamagraph/Compiler/Eval.hs``
      - Evaluator.
    * - ``src/Lamagraph/Compiler/Driver.hs``
@@ -168,16 +171,22 @@ Hardware-agnostic interaction-net IR. Sits below ``lamagraph-core`` and
      - The hardware-agnostic rule EDSL: the ``RuleBackend`` class (``Port``,
        ``AgentSet``, ``fresh``, ``wire``, ``mapPorts``) a rule body is
        polymorphic over; bodies keep their natural type-level arity types
-       (no uniform body type, no arity padding).
+       (no uniform body type, no arity padding); ``RuleDecl`` + ``rule`` —
+       the rule-table entry both backends generate dispatch from.
+   * - ``src/NetSpec/Lambda.hs``
+     - The lambda-calculus rule alphabet over ``RuleBackend`` (``betaBody``,
+       ``eraseAnyBody``, ``eraseEraseBody``, ``eraseAgainst``,
+       ``dupAnyBody``), the ``LambdaLabels`` agent-set declaration, and the
+       ``lambdaRules`` table — the single source the core ``INet`` instance
+       and the software dispatch are both generated from.
    * - ``src/NetSpec/Examples/Peano.hs``
      - Peano-arithmetic example nets (``Zero``/``Succ``/``Add``): the
        subprograms, the ported backend nets, and a composition demo —
        finished ``Config`` values that will feed both backends.
    * - ``src/NetSpec/Examples/Lambda.hs``
-     - Lambda-calculus agent set (``LambdaLabels``: ``Apply``/``Abstract``/
-       ``Erase``/``Duplicate``, the full alphabet shared with core's
-       ``INet`` instance) and example nets: the subprograms, the ported
-       backend net, and a composition demo.
+     - Example nets for the lambda-calculus agent set (declared in
+       ``NetSpec.Lambda``): the subprograms, the ported backend net, and a
+       composition demo.
    * - ``tests/``
      - Test suite: ``unittests.hs`` (test-library, tasty).
    * - ``lamagraph-net-spec.cabal``
