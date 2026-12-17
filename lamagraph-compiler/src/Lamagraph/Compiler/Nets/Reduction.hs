@@ -1,4 +1,7 @@
--- | Module with main logic for abstract machine
+{- | Module with the main logic of the abstract machine. The machine consumes
+a 'RuleTable' (static dispatch over agent pairs); a legacy 'Rule' function
+is adapted to a table in "Lamagraph.Compiler.Nets.RuleEdsl".
+-}
 module Lamagraph.Compiler.Nets.Reduction (reduce, reduceStep) where
 
 import Relude hiding (atomically)

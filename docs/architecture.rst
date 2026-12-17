@@ -64,10 +64,12 @@ Clash-based hardware description of the interaction-net processor.
      - Memory manager. ``MemoryManager.hs``, ``ChangesAccumulator.hs``,
        ``NodeChanges.hs``.
    * - ``src/INet/``
-     - Interaction-net data structures and the rule EDSL. ``Net.hs``,
-       ``Edsl.hs``, ``Edsl/Agents.hs`` (re-export of ``NetSpec.Agents.TH``),
-       ``Edsl/Dispatch.hs``, ``Edsl/Instance.hs`` (the ``RuleBackend``
-       instance for ``RuleBuilder``), ``Define.hs``.
+     - Interaction-net data structures, the rule EDSL instance, and dispatch
+       generation. ``Net.hs``, ``Edsl.hs``, ``Edsl/Agents.hs`` (re-export of
+       ``NetSpec.Agents.TH``), ``Edsl/Dispatch.hs``, ``Edsl/Instance.hs`` (the
+       ``RuleBackend`` instance for ``RuleBuilder``), ``Define.hs`` (the
+       λ-calculus ``INet`` instance generated from the ``NetSpec.Lambda``
+       table).
    * - ``tests/``
      - Test suites: ``unittests.hs`` (test-library, HUnit/Hedgehog),
        ``doctests.hs`` (doctest-parallel), ``NodeGenerate.hs`` (helper).
