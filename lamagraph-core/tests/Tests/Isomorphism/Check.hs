@@ -1,79 +1,75 @@
 module Tests.Isomorphism.Check (
   Mismatch (..),
-  Side (..),
   checkIsomorphism,
   checkFrom,
   isIsomorphic,
 ) where
 
-import Clash.Prelude (KnownNat)
-import Control.Monad (foldM, unless)
-import Core.Node (AddressNumber, Node (..), Port (..))
+import Control.Monad (foldM, unless, zipWithM)
 import Data.Bifunctor (first)
 import Data.Either (partitionEithers)
 import qualified Data.Map.Strict as M
-import Tests.Isomorphism.NetSnapshot (NetSnapshot (..), slots)
+import Tests.Isomorphism.AbstractNet (AbstractNet (..), Agent (..), PortState (..))
 import Prelude
 
-data Side = FirstNet | SecondNet
-  deriving (Eq, Show)
-
-data Mismatch
+data Mismatch i j
   = NoStartNode
-  | MissingNode Side AddressNumber
-  | LabelMismatch AddressNumber AddressNumber
-  | PortMismatch AddressNumber AddressNumber Int
-  | MappingConflict AddressNumber AddressNumber
+  | MissingInFirst i
+  | MissingInSecond j
+  | LabelMismatch i j
+  | PortMismatch i j Int
+  | MappingConflict i j
   | Disconnected Int Int Int
   deriving (Eq, Show)
 
-data Failure = Failure Int Mismatch
+data Failure i j = Failure Int (Mismatch i j)
 
-progress :: Failure -> Int
+progress :: Failure i j -> Int
 progress (Failure matched _) = matched
 
-reason :: Failure -> Mismatch
+reason :: Failure i j -> Mismatch i j
 reason (Failure _ mismatch) = mismatch
 
-data Matching = Matching
-  { fwd :: M.Map AddressNumber AddressNumber
-  , bwd :: M.Map AddressNumber AddressNumber
+data Matching i j = Matching
+  { fwd :: M.Map i j
+  , bwd :: M.Map j i
   }
 
-bind :: Matching -> AddressNumber -> AddressNumber -> Either Mismatch (Maybe Matching)
+bind :: (Ord i, Ord j) => Matching i j -> i -> j -> Either (Mismatch i j) (Maybe (Matching i j))
 bind m a b =
   case (M.lookup a (fwd m), M.lookup b (bwd m)) of
     (Nothing, Nothing) -> Right (Just (Matching (M.insert a b (fwd m)) (M.insert b a (bwd m))))
     (Just b', Just a') | b' == b && a' == a -> Right Nothing
     _ -> Left (MappingConflict a b)
 
-portPairs ::
-  (KnownNat p) =>
-  AddressNumber ->
-  AddressNumber ->
-  Node p a ->
-  Node p a ->
-  Either Mismatch [(AddressNumber, AddressNumber)]
-portPairs a b na nb = concat <$> sequence (zipWith3 one [0 :: Int ..] (slots na) (slots nb))
+padTo :: Int -> [PortState i] -> [PortState i]
+padTo n ports = take n (ports ++ repeat Absent)
+
+portPairs :: i -> j -> Agent i l -> Agent j l -> Either (Mismatch i j) [(i, j)]
+portPairs a b na nb =
+  concat <$> zipWithM one [0 :: Int ..] (zip (padTo n pa) (padTo n pb))
  where
-  one i sa sb = case (sa, sb) of
-    (Nothing, Nothing) -> Right []
-    (Just Nothing, Just Nothing) -> Right []
-    (Just (Just (Port x px)), Just (Just (Port y py)))
+  pa = agentPorts na
+  pb = agentPorts nb
+  n = max (length pa) (length pb)
+  one k (sa, sb) = case (sa, sb) of
+    (Absent, Absent) -> Right []
+    (Free, Free) -> Right []
+    (Linked x px, Linked y py)
       | px == py -> Right [(x, y)]
-    _ -> Left (PortMismatch a b i)
+    _ -> Left (PortMismatch a b k)
 
 runFrom ::
-  (KnownNat p, Eq a) =>
-  [(AddressNumber, AddressNumber)] ->
-  NetSnapshot p a ->
-  NetSnapshot p a ->
-  Either Failure ()
+  (Ord i, Ord j, Eq l) =>
+  [(i, j)] ->
+  AbstractNet i l ->
+  AbstractNet j l ->
+  Either (Failure i j) ()
 runFrom starts net1 net2 = do
   (m0, queue0) <- first (Failure 0) (foldM bindNew (Matching M.empty M.empty, []) starts)
   m <- go m0 queue0
-  let n1 = M.size (snapNodes net1)
-      n2 = M.size (snapNodes net2)
+  let n1 = M.size (netAgents net1)
+      n2 = M.size (netAgents net2)
       matched = M.size (fwd m)
   unless (n1 == matched && n2 == matched) (Left (Failure matched (Disconnected n1 n2 matched)))
  where
@@ -83,13 +79,10 @@ runFrom starts net1 net2 = do
       Nothing -> (m, queue)
       Just m' -> (m', (a, b) : queue)
 
-  look side net addr =
-    maybe (Left (MissingNode side addr)) Right (M.lookup addr (snapNodes net))
-
   step m a b = do
-    na <- look FirstNet net1 a
-    nb <- look SecondNet net2 b
-    unless (_nodeType na == _nodeType nb) (Left (LabelMismatch a b))
+    na <- maybe (Left (MissingInFirst a)) Right (M.lookup a (netAgents net1))
+    nb <- maybe (Left (MissingInSecond b)) Right (M.lookup b (netAgents net2))
+    unless (agentLabel na == agentLabel nb) (Left (LabelMismatch a b))
     pairs <- portPairs a b na nb
     foldM bindNew (m, []) pairs
 
@@ -100,34 +93,34 @@ runFrom starts net1 net2 = do
       Right (m', new) -> go m' (new ++ rest)
 
 checkFrom ::
-  (KnownNat p, Eq a) =>
-  [(AddressNumber, AddressNumber)] ->
-  NetSnapshot p a ->
-  NetSnapshot p a ->
-  Either Mismatch ()
+  (Ord i, Ord j, Eq l) =>
+  [(i, j)] ->
+  AbstractNet i l ->
+  AbstractNet j l ->
+  Either (Mismatch i j) ()
 checkFrom starts net1 net2 = first reason (runFrom starts net1 net2)
 
-freeSlots :: (KnownNat p) => Node p a -> [Int]
-freeSlots n = [i | (i, Just Nothing) <- zip [0 ..] (slots n)]
+freeSlots :: Agent i l -> [Int]
+freeSlots agent = [k | (k, Free) <- zip [0 ..] (agentPorts agent)]
 
-startPairs ::
-  (KnownNat p, Eq a) =>
-  NetSnapshot p a -> NetSnapshot p a -> [(AddressNumber, AddressNumber)]
+startPairs :: (Eq l) => AbstractNet i l -> AbstractNet j l -> [(i, j)]
 startPairs net1 net2 =
-  case [(a, na, i) | (a, na) <- M.toList (snapNodes net1), i <- freeSlots na] of
-    (a, na, i) : _ -> candidates a na (elem i . freeSlots)
-    [] -> case M.lookupMin (snapNodes net1) of
+  case [(a, na, k) | (a, na) <- M.toList (netAgents net1), k <- freeSlots na] of
+    (a, na, k) : _ -> candidates a na (elem k . freeSlots)
+    [] -> case M.lookupMin (netAgents net1) of
       Just (a, na) -> candidates a na (const True)
       Nothing -> []
  where
   candidates a na ok =
-    [(a, b) | (b, nb) <- M.toList (snapNodes net2), _nodeType nb == _nodeType na, ok nb]
+    [(a, b) | (b, nb) <- M.toList (netAgents net2), agentLabel nb == agentLabel na, ok nb]
 
 checkIsomorphism ::
-  (KnownNat p, Eq a) =>
-  NetSnapshot p a -> NetSnapshot p a -> Either Mismatch ()
+  (Ord i, Ord j, Eq l) =>
+  AbstractNet i l ->
+  AbstractNet j l ->
+  Either (Mismatch i j) ()
 checkIsomorphism net1 net2
-  | M.null (snapNodes net1) && M.null (snapNodes net2) = Right ()
+  | M.null (netAgents net1) && M.null (netAgents net2) = Right ()
   | otherwise =
       case partitionEithers (map (\start -> runFrom [start] net1 net2) (startPairs net1 net2)) of
         ([], []) -> Left NoStartNode
@@ -136,5 +129,5 @@ checkIsomorphism net1 net2
  where
   furthest best candidate = if progress candidate > progress best then candidate else best
 
-isIsomorphic :: (KnownNat p, Eq a) => NetSnapshot p a -> NetSnapshot p a -> Bool
+isIsomorphic :: (Ord i, Ord j, Eq l) => AbstractNet i l -> AbstractNet j l -> Bool
 isIsomorphic net1 net2 = either (const False) (const True) (checkIsomorphism net1 net2)

@@ -1,4 +1,5 @@
 module Tests.Isomorphism.Assertions (
+  assertIsomorphic,
   assertNetsIsomorphic,
   assertNetsNotIsomorphic,
 ) where
@@ -6,8 +7,9 @@ module Tests.Isomorphism.Assertions (
 import Clash.Prelude (KnownNat, Vec)
 import Core.Node (Node)
 import Test.Tasty.HUnit (Assertion, assertFailure)
-import Tests.Isomorphism.Check (Mismatch (..), Side (..), checkIsomorphism)
-import Tests.Isomorphism.NetSnapshot (fromVec)
+import Tests.Isomorphism.AbstractNet (AbstractNet)
+import Tests.Isomorphism.Cells (fromCells)
+import Tests.Isomorphism.Check (Mismatch (..), checkIsomorphism)
 import Prelude
 
 assertNetsIsomorphic ::
@@ -15,10 +17,7 @@ assertNetsIsomorphic ::
   Vec n (Maybe (Node p a)) ->
   Vec m (Maybe (Node p a)) ->
   Assertion
-assertNetsIsomorphic expected actual =
-  case checkIsomorphism (fromVec expected) (fromVec actual) of
-    Right () -> pure ()
-    Left mismatch -> assertFailure ("nets are not isomorphic: " ++ describe mismatch)
+assertNetsIsomorphic expected actual = assertIsomorphic (fromCells expected) (fromCells actual)
 
 assertNetsNotIsomorphic ::
   (KnownNat n, KnownNat m, KnownNat p, Eq a) =>
@@ -26,28 +25,36 @@ assertNetsNotIsomorphic ::
   Vec m (Maybe (Node p a)) ->
   Assertion
 assertNetsNotIsomorphic expected actual =
-  case checkIsomorphism (fromVec expected) (fromVec actual) of
+  case checkIsomorphism (fromCells expected) (fromCells actual) of
     Left _ -> pure ()
     Right () -> assertFailure "nets are isomorphic, but a mismatch was expected"
 
-sideName :: Side -> String
-sideName FirstNet = "expected"
-sideName SecondNet = "actual"
+assertIsomorphic ::
+  (Ord i, Ord j, Show i, Show j, Eq l) =>
+  AbstractNet i l ->
+  AbstractNet j l ->
+  Assertion
+assertIsomorphic expected actual =
+  case checkIsomorphism expected actual of
+    Right () -> pure ()
+    Left mismatch -> assertFailure ("nets are not isomorphic: " ++ describe mismatch)
 
-describe :: Mismatch -> String
+describe :: (Show i, Show j) => Mismatch i j -> String
 describe NoStartNode =
   "no node of the actual net matches the starting node of the expected net (same agent, free port at the same position)"
-describe (MissingNode side addr) =
-  "the " ++ sideName side ++ " net has no node at address " ++ show addr
+describe (MissingInFirst a) =
+  "the expected net has no node " ++ show a
+describe (MissingInSecond b) =
+  "the actual net has no node " ++ show b
 describe (LabelMismatch a b) =
-  "agents differ: address "
+  "agents differ: node "
     ++ show a
-    ++ " in the expected net, address "
+    ++ " in the expected net, node "
     ++ show b
     ++ " in the actual net"
-describe (PortMismatch a b i) =
+describe (PortMismatch a b k) =
   "port "
-    ++ show i
+    ++ show k
     ++ " differs between node "
     ++ show a
     ++ " (expected net) and node "
