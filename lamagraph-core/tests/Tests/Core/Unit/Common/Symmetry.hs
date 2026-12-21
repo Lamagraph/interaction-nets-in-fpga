@@ -188,12 +188,12 @@ assertSymmetricReductions label initialNet initialMemoryManager maxSteps = do
               False
         | otherwise -> case net !! leftAddress of
             Nothing -> assertBool (label P.++ ": active address holds no node") False
-            Just leftNode -> case leftNode ^. primaryPort of
+            Just node -> case node ^. primaryPort of
               Just (Port rightAddress Primary) -> case net !! rightAddress of
                 Nothing -> assertBool (label P.++ ": active partner holds no node") False
-                Just rightNode ->
+                Just partner ->
                   let pair :: ActivePair portsNumber agentType
-                      pair = ActivePair (LoadedNode leftNode leftAddress) (LoadedNode rightNode rightAddress)
+                      pair = ActivePair (LoadedNode node leftAddress) (LoadedNode partner rightAddress)
                       freedMemoryManager = removeActivePair pair memoryManager
                       (delta, nextMemoryManager) =
                         reduce freedMemoryManager pair ::

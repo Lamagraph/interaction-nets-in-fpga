@@ -69,7 +69,10 @@ edslDispatchTests :: TestTree
 edslDispatchTests =
   testGroup
     "rule-table generator (INet.Edsl.Dispatch)"
-    [ testCase "canonical orientation hits" $
+    [ testCase "singletons map to the generated runtime labels" $ do
+        agentLabel Copy @?= CopyLabel
+        agentLabel Drop @?= DropLabel
+    , testCase "canonical orientation hits" $
         assertHit (ruleFor CopyLabel DropLabel)
     , testCase "mirrored orientation hits" $
         assertHit (ruleFor DropLabel CopyLabel)

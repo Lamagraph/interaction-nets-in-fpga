@@ -82,8 +82,8 @@ assertSource port label errors =
 -}
 brokenNet :: Vec CellsNumber (Maybe (Node 2 AgentSimpleLambda))
 brokenNet =
-  replace 0 (Just absNode) $
-    replace 1 (Just applyNode) $
+  replace (0 :: Int) (Just absNode) $
+    replace (1 :: Int) (Just applyNode) $
       repeat Nothing
  where
   absNode = Node (Connected $ Port 1 (Id 1)) def Abstract
@@ -94,13 +94,13 @@ brokenNet =
       Apply
 
 brokenBusy :: Vec CellsNumber Bool
-brokenBusy = replace 0 True $ replace 1 True $ repeat False
+brokenBusy = replace (0 :: Int) True $ replace (1 :: Int) True $ repeat False
 
 -- | One live node whose principal port references a freed cell.
 danglingNet :: Vec CellsNumber (Maybe (Node 2 AgentSimpleLambda))
-danglingNet = replace 0 (Just node) $ repeat Nothing
+danglingNet = replace (0 :: Int) (Just node) $ repeat Nothing
  where
   node = Node (Connected $ Port 1 Primary) def Abstract
 
 danglingBusy :: Vec CellsNumber Bool
-danglingBusy = replace 0 True $ repeat False
+danglingBusy = replace (0 :: Int) True $ repeat False
