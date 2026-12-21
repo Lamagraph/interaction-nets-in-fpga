@@ -8,6 +8,7 @@ import Tests.Core.Unit.EdslAgents (edslAgentsTests)
 import Tests.Core.Unit.EdslDispatch (edslDispatchTests)
 import Tests.Core.Unit.EdslRules (edslRulesTests)
 import Tests.Core.Unit.EdslRulesUnit (allocationCountTests, edslRulesUnitTests)
+import Tests.Core.Unit.FromConfig (fromConfigTests)
 import Tests.Core.Unit.Loader
 import Tests.Core.Unit.MemoryManager
 import Tests.Core.Unit.Reducer
@@ -29,5 +30,6 @@ main =
       , mealyCoreUnitTests
       , cycleBudgetTests
       , loaderUnitTests
+      , fromConfigTests
       , symmetryTests
       ]

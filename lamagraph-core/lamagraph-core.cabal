@@ -99,6 +99,7 @@ library
     Core.Map
     Core.Concrete.ReduceRulesLambda
     Core.Concrete.Initial
+    Core.Concrete.FromConfig
     INet.Net
     Core.CPU
     Core.Core
@@ -161,6 +162,7 @@ test-suite test-library
     Tests.Core.Unit.EdslRulesUnit.Beta
     Tests.Core.Unit.EdslRulesUnit.Duplicate
     Tests.Core.Unit.EdslRulesUnit.Erase
+    Tests.Core.Unit.FromConfig
     Tests.Core.Unit.Loader
     Tests.Core.Unit.MemoryManager
     Tests.Core.Unit.Reducer
