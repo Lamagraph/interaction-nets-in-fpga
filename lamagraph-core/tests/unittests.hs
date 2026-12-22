@@ -6,6 +6,8 @@ import Tests.Core.Unit.CPU
 import Tests.Core.Unit.Loader
 import Tests.Core.Unit.MemoryManager.MemoryManager
 import Tests.Core.Unit.Reducer
+import Tests.Isomorphism.Properties (isomorphismProperties)
+import Tests.Isomorphism.Unit
 
 main :: IO ()
 main =
@@ -17,4 +19,6 @@ main =
       , memoryManagerUnitTests
       , mealyCoreUnitTests
       , loaderUnitTests
+      , isomorphismUnitTests
+      , isomorphismProperties
       ]
