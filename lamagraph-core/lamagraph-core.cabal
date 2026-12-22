@@ -148,6 +148,7 @@ test-suite test-library
     Tests.Isomorphism.Assertions
     Tests.Isomorphism.Cells
     Tests.Isomorphism.Check
+    Tests.Isomorphism.Properties
     Tests.Isomorphism.Unit
   build-depends:
     lamagraph-core,

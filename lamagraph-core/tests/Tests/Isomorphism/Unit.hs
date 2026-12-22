@@ -1,11 +1,20 @@
 module Tests.Isomorphism.Unit (isomorphismUnitTests) where
 
 import qualified Clash.Prelude as C
+import Core.Concrete.Initial (
+  initialEpsAppToIdNode,
+  initialEpsAppToIdSimpleNode,
+  initialIdApplyToIdNode,
+  initialIdEraseNode,
+  initialLoopEdge,
+ )
 import Core.Concrete.ReduceRulesLambda (AgentSimpleLambda (..))
 import Core.Node
 import Test.Tasty (TestTree, testGroup)
 import Test.Tasty.HUnit (testCase)
-import Tests.Isomorphism.Assertions (assertNetsIsomorphic, assertNetsNotIsomorphic)
+import Tests.Isomorphism.AbstractNet (mapIds)
+import Tests.Isomorphism.Assertions (assertIsomorphic, assertNetsIsomorphic, assertNetsNotIsomorphic)
+import Tests.Isomorphism.Cells (fromCells)
 import Prelude
 
 type Cells = C.Vec CellsNumber (Maybe (Node 2 AgentSimpleLambda))
@@ -50,6 +59,32 @@ forkSwapped a e b = place [(a, apply), (e, erase), (b, lambda)]
   erase = Node (Connected (Port (addr a) (Id 1))) (C.repeat Nothing) Erase
   lambda = Node (Connected (Port (addr a) (Id 0))) (C.repeat (Just NotConnected)) Abstract
 
+initialNets :: [(String, Cells)]
+initialNets =
+  [ ("id apply id", initialIdApplyToIdNode)
+  , ("eps app id", initialEpsAppToIdNode)
+  , ("eps app id simple", initialEpsAppToIdSimpleNode)
+  , ("id erase", initialIdEraseNode)
+  , ("loop edge", fmap (fmap _containedNode) initialLoopEdge)
+  ]
+
+relabelings :: [(String, AddressNumber -> AddressNumber)]
+relabelings =
+  [ ("shift", (+ 5))
+  , ("reflect", (15 -))
+  , ("multiply", \a -> 3 * a + 1)
+  ]
+
+initialNetsRenumbered :: TestTree
+initialNetsRenumbered =
+  testGroup
+    "initial nets keep their shape when renumbered"
+    [ testCase (name ++ ", " ++ label) (assertIsomorphic net (mapIds f net))
+    | (name, cells) <- initialNets
+    , let net = fromCells cells
+    , (label, f) <- relabelings
+    ]
+
 isomorphismUnitTests :: TestTree
 isomorphismUnitTests =
   testGroup
@@ -68,4 +103,5 @@ isomorphismUnitTests =
         assertNetsNotIsomorphic (fork 0 1 2) (forkSwapped 0 1 2)
     , testCase "an agent is missing" $
         assertNetsNotIsomorphic (fork 0 1 2) (applyErase 0 1)
+    , initialNetsRenumbered
     ]
