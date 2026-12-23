@@ -26,7 +26,7 @@ module Core.Board (
 ) where
 
 import Clash.Prelude
-import Core.CPU (CPUIn (..), CPUOut (..), mealyCore)
+import Core.CPU (CPUIn (..), CPUOut (..), mealyCoreWithEnable)
 import Core.Concrete.ReduceRulesLambda (AgentSimpleLambda)
 import Core.Memory.Bram (blockRamMemory, dumpMemory)
 import Core.Memory.Cache (CacheStats, cacheMemory)
@@ -61,6 +61,13 @@ type CacheSlots = 4
 
 {- | Backend-independent core, flush and UART dump composition.
 
+The backend receives the memory request and terminal @done@ level and returns
+the response stream, dump permission, CPU-ready flag and backend-specific
+@extra@ outputs. The CPU advances only when both @run@ and the backend-ready
+flag are high; @run@ must already be debounced, synchronized to @dom@ and
+latched by the caller (see 'buttonPress'). While disabled the CPU stays in its
+initial state and issues no request.
+
 The dump is started by a one-cycle request: automatically once @done@ and
 @dumpAllowed@ are both high (@autoDump@), or by a @press@ pulse. A press while
 @done@ is low or while the backend is still flushing is ignored. The dump then
@@ -72,23 +79,29 @@ logicBoardWithMemory ::
   (BoardConstraints portsNumber nodesNumber edgesNumber agentType dom) =>
   ( Signal dom (ToMem (Index CellsNumber) (MemoryCell portsNumber agentType)) ->
     Signal dom Bool ->
-    (Signal dom (FromMem (MemoryCell portsNumber agentType)), Signal dom Bool, extra)
+    ( Signal dom (FromMem (MemoryCell portsNumber agentType))
+    , Signal dom Bool
+    , Signal dom Bool
+    , extra
+    )
   ) ->
   Bool ->
+  Signal dom Bool ->
   Signal dom Bool ->
   AddressNumber ->
   MemoryManager ->
   (Signal dom AddressNumber, Signal dom Bit, Signal dom Bool, extra)
-logicBoardWithMemory backend autoDump press initialRootNodeAddress initialMemoryManager =
+logicBoardWithMemory backend autoDump run press initialRootNodeAddress initialMemoryManager =
   (_nextRootNodeAddress <$> o, tx, done, extra)
  where
   o =
-    mealyCore @portsNumber @nodesNumber @edgesNumber @agentType
+    mealyCoreWithEnable @portsNumber @nodesNumber @edgesNumber @agentType
+      (run .&&. cpuReady)
       initialMemoryManager
       initialRootNodeAddress
       (CPUIn <$> memory)
   done = _done <$> o
-  (memory, dumpAllowed, extra) = backend request done
+  (memory, dumpAllowed, cpuReady, extra) = backend request done
 
   trigger
     | autoDump = (not <$> dumpEnabled) .||. press
@@ -123,8 +136,9 @@ logicBoard initialNet initialRootNodeAddress initialMemoryManager press = (root,
  where
   (root, tx, done, ()) =
     logicBoardWithMemory @portsNumber @nodesNumber @edgesNumber @agentType
-      (\request doneSignal -> (blockRamMemory initialNet request, doneSignal, ()))
+      (\request doneSignal -> (blockRamMemory initialNet request, doneSignal, pure True, ()))
       False
+      (pure True)
       press
       initialRootNodeAddress
       initialMemoryManager
@@ -148,11 +162,12 @@ logicBoardCachedBram initialNet initialRootNodeAddress initialMemoryManager pres
   logicBoardWithMemory @portsNumber @nodesNumber @edgesNumber @agentType
     backend
     False
+    (pure True)
     press
     initialRootNodeAddress
     initialMemoryManager
  where
-  backend request done = (memory, flushed, stats)
+  backend request done = (memory, flushed, pure True, stats)
    where
     (memory, lineRequest, flushed, stats) =
       cacheMemory (SNat @CacheSlots) (SNat @CacheLineSize) request done lineMemory
@@ -185,15 +200,19 @@ logicBoardDdr initialNet initialRootNodeAddress initialMemoryManager press calib
     logicBoardWithMemory @portsNumber @nodesNumber @edgesNumber @agentType
       backend
       False
+      (pure True)
       press
       initialRootNodeAddress
       initialMemoryManager
-  backend request doneSignal = (memory, doneSignal, (bus, failed))
+  backend request doneSignal =
+    (memory, doneSignal, calibrated .&&. initialized .&&. (not <$> failed), (bus, failed))
    where
-    (memory, bus, failed, _initialized) = initializedDdrMemory initialNet request calibrated axi
+    (memory, bus, failed, initialized) = initializedDdrMemory initialNet request calibrated axi
 
 {- | D: inferred-BSRAM write-back cache over ROM-initialized external DDR.
-The terminal CPU done level requests a one-shot flush. Dump reads then use the
+The CPU starts only when @run@ is high, calibration has completed and all
+initial lines have been copied to DDR; @run@ is latched by the caller. The
+terminal CPU done level requests a one-shot flush. Dump reads then use the
 same cache port after a button press; dirty lines are already committed to DDR.
 -}
 logicBoardCachedDdr ::
@@ -206,6 +225,7 @@ logicBoardCachedDdr ::
   MemoryManager ->
   Signal dom Bool ->
   Signal dom Bool ->
+  Signal dom Bool ->
   Signal dom DdrAxiIn ->
   ( Signal dom AddressNumber
   , Signal dom Bit
@@ -215,19 +235,21 @@ logicBoardCachedDdr ::
   , Signal dom CacheStats
   , Signal dom Bool
   )
-logicBoardCachedDdr initialNet initialRootNodeAddress initialMemoryManager press calibrated axi =
+logicBoardCachedDdr initialNet initialRootNodeAddress initialMemoryManager run press calibrated axi =
   (root, tx, done, axiOut, memoryFailed, cacheStats, initialized)
  where
   (root, tx, done, (axiOut, memoryFailed, cacheStats, initialized)) =
     logicBoardWithMemory @portsNumber @nodesNumber @edgesNumber @agentType
       backend
       False
+      run
       press
       initialRootNodeAddress
       initialMemoryManager
   backend request doneSignal =
     ( mux failed (pure (FromMem False Nothing)) memory
     , flushed .&&. (not <$> failed)
+    , calibrated .&&. initializedDdr .&&. (not <$> failed)
     , (bus, failed, stats, initializedDdr)
     )
    where
@@ -252,9 +274,9 @@ ledsBoard calibrated initialized done =
   pack
     <$> bundle
       ( (boolToBit <$> (not <$> done))
+          :> (boolToBit <$> (not <$> initialized))
           :> (boolToBit <$> (not <$> calibrated))
           :> heartbeat
-          :> (boolToBit <$> initialized)
           :> Nil
       )
  where

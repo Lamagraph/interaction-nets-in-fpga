@@ -14,7 +14,7 @@ where
 import Clash.Prelude
 import Core.Memory.Init (initializeMemory)
 import Core.Memory.Memory
-import Protocols.Axi.Helper
+import Protocols.Axi.HelperMM
 import Protocols.Ddr.Helper (DdrAxiIn, DdrAxiOut)
 
 -- | AW and W are independent. Remember each handshake separately.

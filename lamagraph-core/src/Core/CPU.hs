@@ -196,5 +196,34 @@ mealyCore ::
   AddressNumber ->
   Signal dom (CPUIn portsNumber agentType) ->
   Signal dom (CPUOut portsNumber agentType)
-mealyCore initialMM initRootNodeAddress =
-  mealyS (step @portsNumber @nodesNumber @edgesNumber @agentType) (initCPUState initialMM initRootNodeAddress)
+mealyCore =
+  mealyCoreWithEnable @portsNumber @nodesNumber @edgesNumber @agentType (pure True)
+
+{- | Like 'mealyCore', but holds the CPU state and issues no request while
+@enable@ is low.
+-}
+mealyCoreWithEnable ::
+  forall portsNumber nodesNumber edgesNumber agentType dom.
+  ( KnownNat portsNumber
+  , KnownNat nodesNumber
+  , KnownNat edgesNumber
+  , INet agentType nodesNumber edgesNumber portsNumber
+  , KnownDomain dom
+  , HiddenClockResetEnable dom
+  , Show agentType
+  , NFDataX agentType
+  , Eq agentType
+  ) =>
+  Signal dom Bool ->
+  MemoryManager ->
+  AddressNumber ->
+  Signal dom (CPUIn portsNumber agentType) ->
+  Signal dom (CPUOut portsNumber agentType)
+mealyCoreWithEnable enable initialMM initRootNodeAddress input =
+  mealyS stepWhen (initCPUState initialMM initRootNodeAddress) (bundle (enable, input))
+ where
+  stepWhen (enabled, cpuIn) = do
+    state <- get
+    if enabled
+      then step @portsNumber @nodesNumber @edgesNumber @agentType cpuIn
+      else pure (CPUOut (ToMem Nothing) (_rootNodeAddress state) False)

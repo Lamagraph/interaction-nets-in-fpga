@@ -24,6 +24,7 @@ topEntity ::
   "clk" ::: Clock Dom ->
   "rstn" ::: Reset Dom ->
   "btnn" ::: Signal Dom Bit ->
+  "runn" ::: Signal Dom Bit ->
   "ddr_dq" ::: BiSignalIn 'Floating DdrMemDom 32 ->
   "ddr_dqs" ::: BiSignalIn 'Floating DdrMemDom 4 ->
   "ddr_dqs_n" ::: BiSignalIn 'Floating DdrMemDom 4 ->
@@ -45,7 +46,7 @@ topEntity ::
   , BiSignalOut 'Floating DdrMemDom 4
   , BiSignalOut 'Floating DdrMemDom 4
   )
-topEntity clk rst btn dq dqs dqsN =
+topEntity clk rst btn runn dq dqs dqsN =
   ( tx
   , led
   , ddrAddr <$> pins
@@ -82,6 +83,7 @@ topEntity clk rst btn dq dqs dqsN =
           initialIdApplyToIdNode
           0
           initialIdApplyToIdMM
+          runRequested
           press
           calibrated
           axiIn
@@ -89,9 +91,15 @@ topEntity clk rst btn dq dqs dqsN =
       uiClk
       uiReset
       enableGen
-  press =
+  (press, runRequested) =
     exposeClockResetEnable
-      (buttonPress (unsafeSynchronizer clk uiClk btn))
+      ( let
+          pressNow = buttonPress (unsafeSynchronizer clk uiClk btn)
+          runPressed = buttonPress (unsafeSynchronizer clk uiClk runn)
+          runLatched = register False (runLatched .||. runPressed)
+        in
+          (pressNow, runLatched)
+      )
       uiClk
       uiReset
       enableGen
