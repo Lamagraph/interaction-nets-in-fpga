@@ -6,18 +6,21 @@ Fixtures for the 3-agent lambda set: a net given as
 `Vec CellsNumber (Maybe (Node 2 agentType))` (cells 0..n occupied, the rest
 free) plus the matching @MemoryManager@ with the busy and active-pairs maps.
 The nets are label-parametric where the synthesized and reference sets share
-the same wiring: @topEntity@ builds `initialIdApplyToIdNodeWith` with the spec
-labels of "NetSpec.Lambda", while the rest of the fixtures use the
-hand-written labels of "Core.Concrete.ReduceRulesLambda". @topEntity@ uses
-root address 0
-(\"Core.Core\"; @docs/architecture.md\" describes the fixture).
+the same wiring: @topEntity@'s net is compiled from the spec config by
+"Core.Concrete.FromConfig" (the same topology as `initialIdApplyToIdNodeWith`
+with the spec labels of "NetSpec.Lambda", under the loader's equation-order
+allocation), while the rest of the fixtures use the hand-written labels of
+"Core.Concrete.ReduceRulesLambda". @topEntity@ uses root address 0
+("Core.Core"; "docs/architecture.md" describes the fixture).
 
 Port wiring follows the mirror convention: a secondary port @Port a (Id j)@
 always meets the mirror @Port a (Id (1 - j))@ on the other side, so the two
 secondary ports of an agent appear swapped on the wire — self-loops of the
 identity combinator (@\x. x@) are encoded as secondary 0 wired to secondary 1
-and vice versa. Everything here is written by hand; a generator is planned
-(the module is its own specification until then).
+and vice versa. Everything here is written by hand; the generator that
+replaces it is "Core.Concrete.FromConfig", which compiles the spec configs of
+"NetSpec.Examples.Lambda" into this exact representation. The fixtures stay
+as the regression reference and the golden oracle for that loader.
 -}
 module Core.Concrete.Initial where
 

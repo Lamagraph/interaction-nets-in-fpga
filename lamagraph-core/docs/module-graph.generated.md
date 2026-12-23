@@ -2,13 +2,18 @@
 
 ```mermaid
 flowchart TD
+    Core.MemoryManager.MemoryManager --> Core.Concrete.FromConfig
+    Core.Node --> Core.Concrete.FromConfig
     Core.Concrete.ReduceRulesLambda --> Core.Concrete.Initial
     Core.MemoryManager.MemoryManager --> Core.Concrete.Initial
     Core.Node --> Core.Concrete.Initial
     Core.Node --> Core.Concrete.ReduceRulesLambda
     INet.Net --> Core.Concrete.ReduceRulesLambda
+    Core.Concrete.FromConfig --> Core.Concrete.TopState
+    Core.MemoryManager.MemoryManager --> Core.Concrete.TopState
+    Core.Node --> Core.Concrete.TopState
     Core.CPU --> Core.Core
-    Core.Concrete.Initial --> Core.Core
+    Core.Concrete.TopState --> Core.Core
     Core.Loader --> Core.Core
     Core.MemoryManager.MemoryManager --> Core.Core
     Core.Node --> Core.Core
@@ -37,13 +42,14 @@ flowchart TD
     Core.MemoryManager.NodeChanges --> Core.Reducer
     Core.Node --> Core.Reducer
     INet.Net --> Core.Reducer
-    INet.Edsl --> INet.Define
-    INet.Edsl.Agents --> INet.Define
     INet.Edsl.Dispatch --> INet.Define
+    INet.Edsl.Instance --> INet.Define
     Core.Node --> INet.Edsl.Dispatch
     INet.Edsl --> INet.Edsl.Dispatch
     INet.Net --> INet.Edsl.Dispatch
     Core.Node --> INet.Edsl
     INet.Net --> INet.Edsl
+    INet.Edsl --> INet.Edsl.Instance
+    INet.Edsl --> INet.Edsl.Instance
     Core.Node --> INet.Net
 ```

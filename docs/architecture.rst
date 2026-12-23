@@ -55,11 +55,13 @@ Clash-based hardware description of the interaction-net processor.
    * - Path
      - Contents
    * - ``src/Core/``
-     - Processor core. ``Core.hs`` (top-level), ``CPU.hs``, ``Node.hs``,
+     - Processor core. ``Core.hs`` (top-level; ``topEntity`` loads the spec
+       net through ``Core.Concrete.FromConfig``), ``CPU.hs``, ``Node.hs``,
        ``Reducer.hs``, ``Loader.hs``, ``Map.hs``.
    * - ``src/Core/Concrete/``
      - Concrete reduction-rule and type definitions. ``Initial.hs``,
-       ``ReduceRulesLambda.hs``, ``TypesTH.hs`` (Template Haskell).
+       ``FromConfig.hs``, ``ReduceRulesLambda.hs``, ``TypesTH.hs`` (Template
+       Haskell).
    * - ``src/Core/MemoryManager/``
      - Memory manager. ``MemoryManager.hs``, ``ChangesAccumulator.hs``,
        ``NodeChanges.hs``.

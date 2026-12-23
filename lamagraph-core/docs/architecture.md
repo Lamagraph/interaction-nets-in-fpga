@@ -12,7 +12,7 @@ lamagraph-core implements a graph reducer. A program is represented as an intera
 
 - **Language / toolchain.** Haskell compiled by Clash into SystemVerilog/VHDL (`clash-prelude >= 1.8.1 && < 1.10`).
 - **Memory model.** A fixed 16-cell RAM (`CellsNumber = 16`), addresses are `Unsigned 4` (`AddressNumber`). Wiring is by `(address, portId)` pointers — no direct references.
-- **No front-end.** There is no parser; initial nets are hand-built `Vec` fixtures in `Core.Concrete.Initial`.
+- **Front-end.** The `topEntity` net is compiled from the spec config (`NetSpec.Examples.Lambda.selfApplyIdentity`) by `Core.Concrete.FromConfig`; the hand-built `Vec` fixtures in `Core.Concrete.Initial` remain as the regression reference.
 - **Rule sets.** Two parallel agent sets exist: the spec-level λ-calculus set (`NetSpec.Lambda`, instantiated as the `INet` instance in `INet.Define` and wired into `topEntity`) and the hand-written set kept as the reference implementation for tests (`Core.Concrete.ReduceRulesLambda`).
 
 ---
@@ -21,9 +21,9 @@ lamagraph-core implements a graph reducer. A program is represented as an intera
 
 ```mermaid
 flowchart LR
-    subgraph Fixture["Program image (pure Haskell)"]
-        Term["Lambda term<br/>(hand-built fixture)"]
-        Init["Core.Concrete.Initial<br/>Vec CellsNumber (Maybe Node)<br/>+ MemoryManager"]
+    subgraph Image["Program image (pure Haskell)"]
+        Term["Lambda term<br/>(spec config)"]
+        Init["Core.Concrete.FromConfig<br/>Vec CellsNumber (Maybe Node)<br/>+ MemoryManager"]
     end
 
     subgraph Hardware["Synthesized hardware (topEntity)"]
@@ -46,8 +46,8 @@ flowchart LR
 
 Pipeline stages:
 
-1. **Fixture.** `Core.Concrete.Initial` provides the initial net as `Vec CellsNumber (Maybe (Node portsNumber agentType))`, plus a `MemoryManager` marking busy cells and the root active pair (address `0`).
-2. **Image load.** `Core.Core.logicBroad` feeds the fixture into `blockRam` as its initial content.
+1. **Image.** `Core.Concrete.FromConfig.loadConfig` compiles the spec config into the initial net `Vec CellsNumber (Maybe (Node portsNumber agentType))` plus a `MemoryManager` marking busy cells and the root active pair (address `0`); the hand-built fixtures in `Core.Concrete.Initial` keep the same shape as the regression reference.
+2. **Image load.** `Core.Core.logicBroad` feeds the loaded net into `blockRam` as its initial content.
 3. **Reduce loop.** `Core.CPU.mealyCore` runs the `Phase` FSM: pick an active pair, fetch both nodes, call `Core.Reducer.reduce`, patch external neighbors, insert fresh nodes, mark new active pairs, repeat.
 4. **Termination.** When the active-pair bitmap is empty the FSM enters `Done` and holds `_rootNodeAddress` — the address of the root node, visible as the per-cycle output of `topEntity`.
 
@@ -66,7 +66,7 @@ flowchart TD
             direction TB
             REG["register<br/>initialCPUIn"]
             MC["mealyCore<br/>(initialMemoryManager, rootNodeAddress = 0)"]
-            RAM["blockRam<br/>initialIdApplyToIdNodeWith (EDSL labels)"]
+            RAM["blockRam<br/>loaded spec net (EDSL labels)"]
             DMR["delayedMaybeRam"]
             REG -->|"CPUIn"| MC
             MC -->|"CPUOut._ramForm"| DMR
@@ -82,7 +82,7 @@ Key points:
 
 - **Loop closure.** In `logicBroad` the register sits on the CPU *input*, not on its output: `i = register initialCPUIn nextInput`, `o = mealyCore … i`. `CPUOut._ramForm` drives `blockRam` directly through `delayedMaybeRam` (read address + write data in one `RamForm`); the RAM node output, echoed together with the write-back `RamForm`, becomes `nextInput` for the next cycle. The register breaks the combinational path from `mealyCore` output back to its input; `delayedMaybeRam` gates the RAM with a one-cycle-delayed copy of the command (`delay Nothing inputRamForm`) so reads land one cycle after the address.
 - **Ports.** `makeTopEntity 'topEntity` generates the auto-named ports `clk`, `rst`, `en`, `rootNodeAddress`.
-- **Genericity.** `topEntity` fixes the parameters: `logicBroad @2 @4 @2 @LambdaLabels (initialIdApplyToIdNodeWith ApplyLabel AbstractLabel EraseLabel) 0 initialIdApplyToIdMM` — 2 secondary ports, 4 fresh nodes and 2 edges per rule step, the EDSL lambda agent set (`LambdaLabels`) declared in `NetSpec.Lambda`.
+- **Genericity.** `topEntity` fixes the parameters: `logicBroad @2 @4 @2 @LambdaLabels net 0 mm`, where `(net, mm) = loadConfig @2 selfApplyIdentity` — 2 secondary ports, 4 fresh nodes and 2 edges per rule step, the EDSL lambda agent set (`LambdaLabels`) declared in `NetSpec.Lambda`.
 - **Observation.** The result of reduction is visible as the address trace of the root node; there is no separate output bus.
 
 ---
@@ -192,6 +192,7 @@ flowchart TD
         Edsl["INet.Edsl"]
         EdslAgents["INet.Edsl.Agents"]
         Dispatch["INet.Edsl.Dispatch"]
+        EdslInstance["INet.Edsl.Instance"]
         Define["INet.Define"]
     end
     subgraph L4["Memory management"]
@@ -203,6 +204,7 @@ flowchart TD
     subgraph L6["Concrete instances / fixtures"]
         Rules["Core.Concrete.ReduceRulesLambda"]
         Initial["Core.Concrete.Initial"]
+        FromConfig["Core.Concrete.FromConfig"]
     end
     subgraph L7["Hardware"]
         Loader["Core.Loader"]
@@ -239,15 +241,15 @@ Layer summary:
 |---|---|
 | Foundations | `Core.Node`, `Core.Map` |
 | Contract | `INet.Net` |
-| EDSL (synthesized) | `INet.Edsl`, `INet.Edsl.Agents`, `INet.Edsl.Dispatch`, `INet.Define` |
+| EDSL (synthesized) | `INet.Edsl`, `INet.Edsl.Agents`, `INet.Edsl.Dispatch`, `INet.Edsl.Instance`, `INet.Define` |
 | Memory management | `Core.MemoryManager.MemoryManager`, `…NodeChanges`, `…ChangesAccumulator` |
 | Reduction core (generic) | `Core.Reducer` |
-| Concrete instances / fixtures | `Core.Concrete.ReduceRulesLambda`, `Core.Concrete.Initial` |
+| Concrete instances / fixtures | `Core.Concrete.ReduceRulesLambda`, `Core.Concrete.Initial`, `Core.Concrete.FromConfig`, `Core.Concrete.TopState` |
 | Hardware | `Core.Loader`, `Core.CPU`, `Core.Core` |
 
 ### 5.1 Module map
 
-All 16 exposed modules; the per-module reference (exports, contracts, invariants) lives in Haddock.
+All 19 exposed modules; the per-module reference (exports, contracts, invariants) lives in Haddock.
 
 | Module | Responsibility | Layer |
 |---|---|---|
@@ -258,12 +260,15 @@ All 16 exposed modules; the per-module reference (exports, contracts, invariants
 | `INet.Edsl.Agents` | Template Haskell generator for an agent-set declaration skeleton. | EDSL |
 | `INet.Edsl.Dispatch` | Template Haskell generator for the rule table and the `INet` instance. | EDSL |
 | `INet.Define` | The λ-calculus `INet` instance generated from the spec table (`NetSpec.Lambda`); synthesized by `topEntity`. | EDSL |
+| `INet.Edsl.Instance` | The `RuleBackend` instance for the `RuleBuilder` monad. | EDSL |
 | `Core.MemoryManager.MemoryManager` | Busy/active-pair bitmaps, free-address allocation. | Memory management |
 | `Core.MemoryManager.NodeChanges` | `Delta` / `Interface` / `Changes` types; applying patches. | Memory management |
 | `Core.MemoryManager.ChangesAccumulator` | `Delta` → per-external-node `Changes` map. | Memory management |
 | `Core.Reducer` | Generic reduction step: rule application plus rewiring. | Reduction core |
-| `Core.Concrete.ReduceRulesLambda` | Hand-written 3-agent rule set used by `topEntity`. | Concrete instances |
+| `Core.Concrete.ReduceRulesLambda` | Hand-written 3-agent rule set kept as the reference implementation for tests. | Concrete instances |
 | `Core.Concrete.Initial` | Initial-net fixtures with matching `MemoryManager`s. | Concrete instances |
+| `Core.Concrete.FromConfig` | Spec-config → initial RAM state loader (`loadConfig`); equation-order allocation. | Concrete instances |
+| `Core.Concrete.TopState` | Compile-time splices: evaluates `loadConfig` via TH and injects the result as literals into `topEntity`. | Concrete instances |
 | `Core.Loader` | Signal-level RAM access (plus deprecated helpers). | Hardware |
 | `Core.CPU` | The reduction finite-state machine. | Hardware |
 | `Core.Core` | CPU + RAM wiring; `topEntity`. | Hardware |

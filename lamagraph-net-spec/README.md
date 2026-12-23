@@ -3,7 +3,10 @@
 Hardware-agnostic interaction-net IR and the agent-set skeleton. Sits below
 `lamagraph-core` and `lamagraph-compiler` in the dependency graph: both
 backends consume the same agent declarations, the same net representation,
-and the same rule tables.
+and the same rule tables. The hardware bridge exists: `lamagraph-core`'s
+`Core.Concrete.FromConfig` compiles a `Config` into the initial RAM state
+(`topEntity` loads `NetSpec.Examples.Lambda.selfApplyIdentity` through it);
+the software-side bridge in `lamagraph-compiler` is tracked in #147.
 
 ## Layout
 
@@ -40,6 +43,8 @@ and the same rule tables.
 - `src/NetSpec/Examples/Lambda.hs` — example nets for the
   lambda-calculus agent set (declared in `NetSpec.Lambda`): the
   subprograms, the ported backend net, and a composition demo.
+  `selfApplyIdentity` is the net `topEntity` synthesizes, loaded through
+  `Core.Concrete.FromConfig`.
 - `tests/` — test suite (tasty).
 - `lamagraph-net-spec.cabal` — package descriptor.
 - `hie.yaml` — IDE cradle.

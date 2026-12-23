@@ -200,9 +200,14 @@ pre-EDSL rule sets.
 `INet LambdaLabels 4 2 2` instance of `INet.Define`, generated from the
 spec-level `lambdaRules`) elaborates to SystemVerilog with the `clash`
 driver (`clash --systemverilog src/Core/Core.hs`, Clash 1.8.2) — re-verified
-on the `(145-S4)` commit, netlist generation completed without errors and
-the full test suite is green. The only warning is the pre-existing
-`integerToInt#` primitive note, unrelated to the rule bodies.
+on the `(146-S2)` commit with the spec-loaded initial state spliced in as
+literals, netlist generation completed without errors and the full test
+suite is green. The only warning is the pre-existing `integerToInt#`
+primitive note, unrelated to the rule bodies. Run the driver after an
+optimized build (plain `stack build`, not `stack build --fast`): the
+driver loads the project packages from the stack install database, and an
+unoptimized build omits the cross-module unfoldings the elaborator needs,
+surfacing as `No blackbox found for: …` errors on ordinary functions.
 
 ### Conventions and invariants a body must respect
 
