@@ -21,6 +21,7 @@ module Core.Node where
 
 import Clash.Prelude
 import Control.Lens (makeLenses, (^.))
+import Language.Haskell.TH.Syntax (Lift)
 import qualified Prelude as P
 
 {- | Type alias for `Maybe Port` with aliased constructors too.
@@ -42,7 +43,7 @@ type CellsNumber = 2 ^ AddressBitSize
 
 -- | Identifies one port of a node: the principal one (`Primary`) or a secondary one by index (`Id i`).
 data IdOfPort (portsNumber :: Nat) = Id (Index portsNumber) | Primary
-  deriving (Generic, Show, Eq, NFDataX, ShowX)
+  deriving (Generic, Show, Eq, NFDataX, ShowX, Lift)
 
 {- | Reference to a concrete port of a concrete node: address plus which port of that node.
 Wiring is symmetric by convention: if @Port a (Id j)@ points somewhere, the node at @a@
@@ -53,7 +54,7 @@ data Port (portsNumber :: Nat) = Port
   { _nodeAddress :: AddressNumber
   , _portConnectedToId :: IdOfPort portsNumber
   }
-  deriving (NFDataX, Generic, Show, Eq, ShowX)
+  deriving (NFDataX, Generic, Show, Eq, ShowX, Lift)
 
 $(makeLenses ''Port)
 
@@ -71,7 +72,7 @@ data Node portsNumber agentType = Node
   , _nodeType :: agentType
   -- ^ Agent label; the reduction rules are selected by it
   }
-  deriving (NFDataX, Generic, Show, Eq, ShowX)
+  deriving (NFDataX, Generic, Show, Eq, ShowX, Lift)
 
 $(makeLenses ''Node)
 

@@ -25,10 +25,10 @@ distinct node, so the same term reused in several equations loads as
 several identically wired nodes. The 'PortWiredTwice' check is defensive —
 a well-formed term wires each port site at most once by construction.
 
-Host-side only: this module is never elaborated into hardware. It is applied
-to closed pure values (e.g. "NetSpec.Examples.Lambda.selfApplyIdentity" in
-"Core.Core.topEntity"), which the Clash backend folds to constants at
-elaboration time.
+Host-side only: this module is never elaborated into hardware. Its result is
+evaluated at GHC compile time by the splices in "Core.Concrete.TopState"
+and spliced into @topEntity@ as literals — the Clash elaborator sees
+constants, not the loader's computation.
 -}
 module Core.Concrete.FromConfig (
   LoadError (..),

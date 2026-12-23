@@ -22,6 +22,7 @@ module Core.MemoryManager.MemoryManager where
 import Clash.Prelude
 import Control.Lens hiding (Index, ifoldl, imap)
 import Core.Node
+import Language.Haskell.TH.Syntax (Lift)
 
 {- $setup
 >>> import Clash.Prelude
@@ -52,7 +53,7 @@ data MemoryManager
   , _activePairs :: Vec CellsNumber Bool
   -- ^ @True@ = the address holds the head of an active pair
   }
-  deriving (Generic, NFDataX, Bundle, Show)
+  deriving (Generic, NFDataX, Bundle, Show, Lift)
 
 $(makeLenses ''MemoryManager)
 

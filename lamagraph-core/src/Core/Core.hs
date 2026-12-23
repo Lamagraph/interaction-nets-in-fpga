@@ -8,9 +8,11 @@ Closes the hardware loop: `logicBroad` instantiates the CPU FSM ("Core.CPU")
 together with a @blockRam@ holding the net, and feeds each cycle's RAM read
 data back as the next cycle's CPU input. @topEntity@ fixes all parameters —
 2 secondary ports, 4 nodes (the EDSL rule set's ceiling), 2 edges, the
-`LambdaLabels` label set declared in "NetSpec.Lambda" — the initial
-net (`initialIdApplyToIdNodeWith` with the spec labels, the fixture
-\((\lambda x. x)(\lambda y. y)\)), its @MemoryManager@ and root node address 0.
+`LambdaLabels` label set declared in "NetSpec.Lambda" — the initial net
+compiled from the spec config "NetSpec.Examples.Lambda.selfApplyIdentity"
+(the fixture \((\lambda x. x)(\lambda y. y)\)) by
+"Core.Concrete.FromConfig.loadConfig", its @MemoryManager@ and root node
+address 0.
 
 Timing: the RAM answers in one cycle and the CPU input is registered, so the
 node fetched for an address issued in cycle @t@ is processed in cycle @t + 2@.
@@ -23,13 +25,13 @@ module Core.Core where
 import Clash.Annotations.TH
 import Clash.Prelude
 import Core.CPU
-import Core.Concrete.Initial (initialIdApplyToIdMM, initialIdApplyToIdNodeWith)
+import Core.Concrete.TopState (topInitialMM, topInitialNet)
 import Core.Loader
 import Core.MemoryManager.MemoryManager
 import Core.Node
 import INet.Define ()
 import INet.Net
-import NetSpec.Lambda (LambdaLabels (AbstractLabel, ApplyLabel, EraseLabel))
+import NetSpec.Lambda (LambdaLabels (..))
 
 {- | One reduction processor: CPU FSM plus the RAM with the net.
 
@@ -79,6 +81,12 @@ during the initial cycles of the FSM).
 
 The node ceiling is 4 because the EDSL set's duplicator rules allocate up to
 two copies plus two fans; the hand-written set only needed 2.
+
+The initial net and @MemoryManager@ are compiled from the spec config
+"NetSpec.Examples.Lambda.selfApplyIdentity" by
+"Core.Concrete.FromConfig.loadConfig" and spliced in as literals by
+'topInitialNet' and 'topInitialMM' (see "Core.Concrete.TopState" for why
+the load happens at compile time rather than at elaboration).
 -}
 topEntity ::
   "clk" ::: Clock System ->
@@ -88,14 +96,13 @@ topEntity ::
 topEntity =
   exposeClockResetEnable
     ( (logicBroad @2 @4 @2 @LambdaLabels)
-        ( initialIdApplyToIdNodeWith
-            ApplyLabel
-            AbstractLabel
-            EraseLabel
-        )
+        net
         0
-        initialIdApplyToIdMM
+        mm
     )
+ where
+  net = $(topInitialNet)
+  mm = $(topInitialMM)
 {-# NOINLINE topEntity #-}
 
 makeTopEntity 'topEntity

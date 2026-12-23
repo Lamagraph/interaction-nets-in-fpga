@@ -10,6 +10,7 @@
 module Tests.Core.Unit.CPU where
 
 import Clash.Prelude
+import Core.Concrete.FromConfig (loadConfig)
 import Core.Concrete.Initial
 import Core.Concrete.ReduceRulesLambda
 import Core.Core
@@ -17,6 +18,7 @@ import Core.MemoryManager.MemoryManager
 import Core.Node
 import qualified INet.Define as Def ()
 import INet.Net
+import qualified NetSpec.Examples.Lambda as ExLam
 import qualified NetSpec.Lambda as Lam
 import Test.Tasty
 import Test.Tasty.HUnit
@@ -131,6 +133,29 @@ idApplyToIdEdslRoot =
       40
       0
 
+{- | The same net as `idApplyToIdMealyCoreEdsl`, but the initial state is
+compiled from the spec config "NetSpec.Examples.Lambda.selfApplyIdentity" by
+"Core.Concrete.FromConfig.loadConfig" instead of the hand-built fixture.
+Equation-order allocation puts the function's Abstract at 0, the argument's
+Abstract at 1 and the Apply at 2, so the root starts at the active-pair head
+0 and finishes on the argument's identity at 1 — the same terminal root as
+the fixture.
+-}
+idApplyToIdFromConfigMealyCore :: TestTree
+idApplyToIdFromConfigMealyCore =
+  mealyCoreTestTemplate @Lam.LambdaLabels @4 @2
+    net
+    mm
+    [0, 1]
+    30
+    0
+    "id apply to id core from the spec config ( (λx. x)(λy. y) )"
+ where
+  (net, mm) =
+    case loadConfig @2 ExLam.selfApplyIdentity of
+      Right ok -> ok
+      Left err -> error (P.show err)
+
 epsApplyToIdSimpleMealyCore :: TestTree
 epsApplyToIdSimpleMealyCore =
   mealyCoreTestTemplate @AgentSimpleLambda @2 @2
@@ -176,6 +201,7 @@ mealyCoreUnitTests =
     [ idApplyToIdMealyCore
     , idApplyToIdMealyCoreEdsl
     , idApplyToIdEdslRoot
+    , idApplyToIdFromConfigMealyCore
     , epsApplyToIdSimpleMealyCore
     , epsApplyToIdMealyCore
     , epsApplyToIdRoots

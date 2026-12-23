@@ -39,8 +39,11 @@ Example (the lambda-calculus set from @NetSpec.Lambda@):
 
 The generated label and kind enums derive @Generic@, @NFDataX@, @Show@, @Eq@,
 and @ShowX@ — the set Clash needs for anything stored in hardware state or
-exposed on a port. The deriving strategy is left to GHC, so stock classes and
-Clash's anyclass instances are picked as if the clauses were written by hand.
+exposed on a port. The label enum additionally derives @Lift@ so a net loaded
+from a config can be spliced into hardware as a literal (the @lamagraph-core@
+loader does exactly that). The deriving strategy is left to GHC, so stock
+classes and Clash's anyclass instances are picked as if the clauses were
+written by hand.
 -}
 module NetSpec.Agents.TH (
   AgentDecl,
@@ -53,6 +56,7 @@ import Data.List (nub)
 import GHC.Generics (Generic)
 import GHC.TypeNats (Nat)
 import Language.Haskell.TH
+import Language.Haskell.TH.Syntax (Lift)
 import Prelude
 
 {- | One agent: the singleton constructor name and its secondary arity.
@@ -124,7 +128,7 @@ labelDecl labelTypeName agents =
     []
     Nothing
     [NormalC (mkName (labelCtor d)) [] | d <- agents]
-    [derivingClause [''Generic, ''NFDataX, ''Show, ''Eq, ''ShowX]]
+    [derivingClause [''Generic, ''NFDataX, ''Show, ''Eq, ''ShowX, ''Lift]]
 
 -- | @data AgentKind = <Name>Kind | ...@ (promoted-tag enum).
 kindDecl :: [AgentDecl] -> Dec
