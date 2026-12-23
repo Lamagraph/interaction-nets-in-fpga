@@ -37,9 +37,11 @@ module Core.Concrete.FromConfig (
 
 import Clash.Prelude (KnownNat, Nat, SNat (..), Vec, def, imap, natVal, toList)
 import qualified Clash.Prelude as C (replicate)
+import Control.Monad (mapM_)
+import Control.Monad.State.Strict (State, execState, modify, state)
 import Core.MemoryManager.MemoryManager (MemoryManager (MemoryManager))
 import Core.Node
-import Data.List (foldl', nub)
+import Data.List (nub)
 import Data.Maybe (listToMaybe)
 import Data.Proxy (Proxy (..))
 import NetSpec.Agents (AgentLabel (..))
@@ -68,6 +70,22 @@ data PortId = Prim | Sec Int
 -- | A port site: an occurrence index and its port.
 type Site = (Int, PortId)
 
+-- | A wire end: a wire name and the site it touches.
+type WireEnd = (Name, Site)
+
+-- | A direct wire: two sites joined without a wire name.
+type DirectWire = (Site, Site)
+
+{- | The facts accumulated by the walk: the wire ends, the direct wires, and
+the next free occurrence index. The lists grow by cons and are reversed
+when the walk finishes, so they end up in walk order.
+-}
+data WalkState = WalkState
+  { wsEnds :: [WireEnd]
+  , wsDirect :: [DirectWire]
+  , wsNext :: Int
+  }
+
 -- | An agent occurrence: its runtime label and its secondary arity.
 data Occ l = Occ
   { occLabel :: l
@@ -86,61 +104,66 @@ occurrencesOf (TVar _) = []
 occurrencesOf (TAgent a ts) =
   Occ (agentLabel a) (occArityOf a) : concatMap occurrencesOf (toList ts)
 
-{- | Walk one agent term: its occurrence index, the wire ends and direct
-wires it contributes, and the next free occurrence index.
+-- | Take the next free occurrence index.
+reserveOcc :: State WalkState Int
+reserveOcc = state $ \s -> (wsNext s, s{wsNext = wsNext s + 1})
+
+-- | Record that a wire name touches a site.
+addWireEnd :: WireEnd -> State WalkState ()
+addWireEnd end = modify (\s -> s{wsEnds = end : wsEnds s})
+
+-- | Record a direct wire between two sites.
+addDirectWire :: DirectWire -> State WalkState ()
+addDirectWire wire = modify (\s -> s{wsDirect = wire : wsDirect s})
+
+{- | Walk one agent term: reserve its occurrence index, walk its children
+left to right, and return the index.
 -}
 walkAgent ::
   forall f l a.
   (AgentLabel a l) =>
   a ->
   Vec (AgentArityOf a) (Term f l) ->
-  Int ->
-  (Int, [(Name, Site)], [(Site, Site)], Int)
-walkAgent _ ts occ = (occ, ends, direct, occEnd)
- where
-  (ends, direct, occEnd) =
-    foldl'
-      ( \acc (i, child) ->
-          let (e, d, o) = acc
-           in case child of
-                TVar n -> (e ++ [(n, (occ, Sec i))], d, o)
-                TAgent a' ts' ->
-                  let (childOcc, e', d', o') = walkAgent a' ts' o
-                   in (e ++ e', d ++ d' ++ [((occ, Sec i), (childOcc, Prim))], o')
-      )
-      ([], [], occ + 1)
-      (zip [0 ..] (toList ts))
+  State WalkState Int
+walkAgent _ ts = do
+  occ <- reserveOcc
+  mapM_ (walkChild occ) (zip [0 ..] (toList ts))
+  pure occ
 
-{- | The wire contributions of one equation: the principal pairing of the two
-sides plus the occurrences of both sides (the left side first).
+{- | Walk one child term of the occurrence at the given index: a variable
+touches a wire, an agent is walked recursively and directly wired to its
+parent's secondary port.
 -}
-walkEquation ::
-  (Term f l, Term f l) ->
-  Int ->
-  ([(Name, Site)], [(Site, Site)], Int)
-walkEquation (s, u) occ =
-  case (s, u) of
-    (TAgent a ts, TAgent a' ts') ->
-      let (occS, eS, dS, occMid) = walkAgent a ts occ
-          (occU, eU, dU, occEnd) = walkAgent a' ts' occMid
-       in (eS ++ eU, dS ++ dU ++ [((occS, Prim), (occU, Prim))], occEnd)
-    (TAgent a ts, TVar n) ->
-      let (occS, eS, dS, occEnd) = walkAgent a ts occ
-       in (eS ++ [(n, (occS, Prim))], dS, occEnd)
-    (TVar n, TAgent a' ts') ->
-      let (occU, eU, dU, occEnd) = walkAgent a' ts' occ
-       in ((n, (occU, Prim)) : eU, dU, occEnd)
-    (TVar _, TVar _) -> ([], [], occ)
+walkChild :: Int -> (Int, Term f l) -> State WalkState ()
+walkChild occ (i, TVar n) =
+  addWireEnd (n, (occ, Sec i))
+walkChild occ (i, TAgent a' ts') = do
+  childOcc <- walkAgent a' ts'
+  addDirectWire ((occ, Sec i), (childOcc, Prim))
+
+{- | Walk one equation: walk both sides (the left first) and record the
+principal pairing of the two sides.
+-}
+walkEquation :: (Term f l, Term f l) -> State WalkState ()
+walkEquation (TAgent a ts, TAgent a' ts') = do
+  occS <- walkAgent a ts
+  occU <- walkAgent a' ts'
+  addDirectWire ((occS, Prim), (occU, Prim))
+walkEquation (TAgent a ts, TVar n) = do
+  occS <- walkAgent a ts
+  addWireEnd (n, (occS, Prim))
+walkEquation (TVar n, TAgent a' ts') = do
+  occU <- walkAgent a' ts'
+  addWireEnd (n, (occU, Prim))
+walkEquation (TVar _, TVar _) = pure ()
 
 {- | Walk all equations: the occurrence count, the wire ends and the direct
-wires.
+wires, in walk order.
 -}
-walkAll :: [(Term f l, Term f l)] -> Int -> (Int, [(Name, Site)], [(Site, Site)])
-walkAll [] occ = (occ, [], [])
-walkAll (eq : rest) occ =
-  let (e, d, o) = walkEquation eq occ
-      (o', e', d') = walkAll rest o
-   in (o', e ++ e', d ++ d')
+walkAll :: [(Term f l, Term f l)] -> (Int, [WireEnd], [DirectWire])
+walkAll equations = (wsNext st, reverse (wsEnds st), reverse (wsDirect st))
+ where
+  st = execState (mapM_ walkEquation equations) (WalkState{wsEnds = [], wsDirect = [], wsNext = 0})
 
 {- | Compile an assembled configuration into the initial hardware state: the
 node vector (address = occurrence index, equation order, term preorder)
@@ -161,7 +184,7 @@ loadConfig cfg
 
   occs = concatMap (\(s, u) -> occurrencesOf s ++ occurrencesOf u) (cEquations cfg)
   n = length occs
-  (_, wireEnds, directWires) = walkAll (cEquations cfg) 0
+  (_, wireEnds, directWires) = walkAll (cEquations cfg)
 
   firstArityViolation =
     listToMaybe [i | i <- [0 .. n - 1], occArity (occs !! i) > portsCeiling]
