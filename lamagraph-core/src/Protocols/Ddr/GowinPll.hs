@@ -45,11 +45,13 @@ pllPrimitive !_ !_ !_ =
           kind: Declaration
           name: Protocols.Ddr.GowinPll.pllPrimitive
           template: |-
+            // pllPrimitive begin
+
             wire ~GENSYM[memory_clk][1];
             wire ~GENSYM[pll_lock][2];
             assign ~RESULT = {~SYM[1], ~SYM[2]};
 
-            Gowin_PLL ~GENSYM[ddr_pll][0] (
+            Gowin_PLL ~GENSYM[pll_ip][0] (
               .clkin    (~ARG[0]),
               .init_clk (~ARG[0]),
               .clkout0  (),
@@ -63,6 +65,7 @@ pllPrimitive !_ !_ !_ =
               .lock     (~SYM[2]),
               .reset    (~ARG[1])
             );
+            // pllPrimitive end
       |]
   )
   #-}

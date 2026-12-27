@@ -9,7 +9,7 @@ import Clash.Annotations.Primitive
 import Clash.Prelude
 
 import Data.String.Interpolate (__i)
-import qualified Protocols.Axi.Helper as Axi
+import qualified Protocols.Axi.HelperMM as Axi
 import Protocols.Ddr.Helper
 
 gowinControllerDdr ::
@@ -253,6 +253,8 @@ ddrPrimitive !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !
           kind: Declaration
           name: Protocols.Ddr.GowinController.ddrPrimitive
           template: |-
+            // ddrPrimitive begin
+
             wire         ~GENSYM[ui_clk][1];
             wire         ~GENSYM[pll_stop][2];
             wire         ~GENSYM[ddr_rst][3];
@@ -284,7 +286,7 @@ ddrPrimitive !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !
             wire [3:0]   ~GENSYM[ddr_dqm][29];
             assign ~RESULT = {~SYM[1], ~SYM[2], ~SYM[3], ~SYM[4], ~SYM[5], ~SYM[6], ~SYM[7], ~SYM[8], ~SYM[9], ~SYM[10], ~SYM[11], ~SYM[12], ~SYM[13], ~SYM[14], ~SYM[15], ~SYM[16], ~SYM[17], ~SYM[18], ~SYM[19], ~SYM[20], ~SYM[21], ~SYM[22], ~SYM[23], ~SYM[24], ~SYM[25], ~SYM[26], ~SYM[27], ~SYM[28], ~SYM[29]};
 
-            DDR3_Memory_Interface_Top ~GENSYM[ddr3_ip][0] (
+            DDR3_Memory_Interface_Top ~GENSYM[ddr3_controller_ip][0] (
               .clk                 (~ARG[0]),
               .memory_clk          (~ARG[1]),
               .rst_n               (~ARG[2]),
@@ -343,6 +345,7 @@ ddrPrimitive !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !_ !
               .IO_ddr_dqs          (~ARG[26]),
               .IO_ddr_dqs_n        (~ARG[27])
             );
+            // ddrPrimitive end
       |]
   )
   #-}

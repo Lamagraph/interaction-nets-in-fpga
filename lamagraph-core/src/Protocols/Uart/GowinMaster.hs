@@ -14,7 +14,7 @@ import Protocols.Uart.Helper
 gowinMasterUARTIp ::
   (KnownDomain dom) =>
   Clock dom -> -- I_CLK
-  Reset dom -> -- I_RESETN
+  Signal dom Bool -> -- I_RESETN
   Enable dom -> -- I_TX_EN
   Signal dom (BitVector 3) -> -- I_WADDR[2:0]
   Enable dom -> -- I_RX_EN
@@ -50,7 +50,7 @@ gowinMasterUARTIp !_ !_ !_ !_ !_ !_ !_ !_ = def
               gowinMasterUARTIp ::
                 (KnownDomain dom) =>
                   Clock dom -> -- I_CLK
-                  Reset dom -> -- I_RESETN
+                  Signal dom Bool -> -- I_RESETN
                   Signal dom Bit -> -- I_TX_EN
                   Signal dom (BitVector 3) -> -- I_WADDR[2:0]
                   Signal dom Bit -> -- I_RX_EN
@@ -168,7 +168,9 @@ transmitByteByUART d = (sout, toEnable enBool)
   tx_en = toEnable tx_en_bool
   (waddr, wdata) = unbundle (encodeUARTRegister <$> uartReg)
   raddr = fst . encodeUARTRegister <$> uartReg
-  (rdata, sout, _, _) = (hideReset $ hideClock gowinMasterUARTIp) tx_en waddr rx_en raddr def wdata
+  (rdata, sout, _, _) =
+    (hideClock gowinMasterUARTIp) resetN tx_en waddr rx_en raddr def wdata
+  resetN = unsafeToActiveLow hasReset
 
 transmitNodeByUart ::
   ( KnownDomain dom

@@ -8,7 +8,7 @@ module Protocols.Ddr.Helper (
 ) where
 
 import Clash.Prelude
-import Protocols.Axi.Helper (Axi4M2S, Axi4S2M)
+import Protocols.Axi.HelperMM (Axi4M2S, Axi4S2M)
 
 -- | Master-to-controller AXI: 30 address bits, 32 data bytes, 4 ID bits.
 type DdrAxiOut = Axi4M2S 30 32 4 0
